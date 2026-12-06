@@ -7,7 +7,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Loader2,
-  ShieldCheck,
+  Orbit,
   X,
 } from "lucide-react";
 import { type DiscoveredCoin } from "@/lib/discovery";
@@ -81,7 +81,7 @@ export function SendModal({
     setError(null);
     if (!selectedCoin) return;
     if (!resolvedRecipient) {
-      setError("Enter a valid 0x address or registered Sepolia ENS name (e.g. bob.zetta.eth).");
+      setError("Enter a valid 0x address or registered Sepolia ENS name (e.g. zetta.eth).");
       return;
     }
     let parsedAmount: bigint;
@@ -109,7 +109,7 @@ export function SendModal({
       });
       const recipientLabel = recipientInput.trim().includes(".")
         ? recipientInput.trim()
-        : `${resolvedRecipient.slice(0, 6)}...${resolvedRecipient.slice(-4)}`;
+        : `${resolvedRecipient.slice(0, 6)}…${resolvedRecipient.slice(-4)}`;
 
       await onExecute({
         calls,
@@ -125,57 +125,59 @@ export function SendModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md glass-card rounded-3xl p-6 shadow-2xl border-white/15">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div className="w-full max-w-md star-plate reticle-corners rounded-xl p-6">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center">
-              <ArrowUpRight className="w-5 h-5 text-emerald-400" />
+            <div className="w-9 h-9 rounded-lg bg-[#E8B968]/12 border border-[#E8B968]/30 flex items-center justify-center">
+              <ArrowUpRight className="w-4 h-4 text-[#E8B968]" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-white">Send Asset</h3>
-              <p className="text-xs text-slate-400">1-click atomic send &amp; quantum rotation</p>
+              <h3 className="font-serif text-xl font-semibold text-[#FFF6E3]">Send Asset</h3>
+              <p className="text-[11px] font-mono text-[#9A9387]">
+                1-click atomic send &amp; binary eclipse
+              </p>
             </div>
           </div>
           <button
             onClick={onClose}
             disabled={submitting}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition"
+            className="p-2 rounded text-[#8E877B] hover:text-[#FFF6E3] hover:bg-white/5 transition"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Asset selector */}
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">Asset</label>
+            <label className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#B8AE9A] mb-1.5">
+              Asset
+            </label>
             <select
               value={selectedAddr}
               onChange={(e) => {
                 setSelectedAddr(e.target.value);
                 setAmountInput("");
               }}
-              className="w-full rounded-2xl bg-obsidian-950 border border-white/10 px-4 py-3 text-sm text-white outline-none focus:border-emerald-400/60"
+              className="w-full rounded-lg bg-[#07070F] border border-[#E8B968]/22 px-3.5 py-3 text-sm text-[#FFF6E3] outline-none focus:border-[#E8B968]"
             >
               {coins.map((c) => (
-                <option key={c.token.address} value={c.token.address}>
+                <option key={c.token.address} value={c.token.address} className="bg-[#0B0B14]">
                   {c.token.symbol} — Balance: {Number(c.formatted).toFixed(5)}
                 </option>
               ))}
             </select>
           </div>
 
-          {/* Recipient (0x or ENS!) */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-medium text-slate-400">
-                Recipient (Address or ENS Name)
+              <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#B8AE9A]">
+                Recipient (Address or ENSv2)
               </label>
               <button
                 type="button"
                 onClick={() => setRecipientInput("zetta.eth")}
-                className="text-[11px] font-mono text-sky-400 hover:text-sky-300 px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/20 transition"
+                className="text-[11px] font-mono text-[#E8B968] hover:text-[#FFF6E3] px-2 py-0.5 rounded bg-[#E8B968]/10 border border-[#E8B968]/25 transition"
               >
                 Use zetta.eth
               </button>
@@ -184,37 +186,38 @@ export function SendModal({
               type="text"
               value={recipientInput}
               onChange={(e) => setRecipientInput(e.target.value)}
-              placeholder="bob.zetta.eth or 0x..."
+              placeholder="alcor.zetta.eth or 0x…"
               spellCheck={false}
-              className="w-full rounded-2xl bg-obsidian-950 border border-white/10 focus:border-emerald-400/60 outline-none px-4 py-3 text-sm font-mono text-white placeholder:text-slate-600"
+              className="w-full rounded-lg bg-[#07070F] border border-[#E8B968]/22 focus:border-[#E8B968] outline-none px-3.5 py-3 text-sm font-mono text-[#FFF6E3] placeholder:text-[#5A554E]"
             />
-            <div className="mt-1.5 min-h-[18px] text-xs">
+            <div className="mt-1.5 min-h-[18px] text-xs font-mono">
               {resolvingEns && (
-                <span className="text-slate-400 flex items-center gap-1.5">
-                  <Loader2 className="w-3 h-3 animate-spin" /> Resolving via ENSv2 UniversalResolver...
+                <span className="text-[#9A9387] flex items-center gap-1.5">
+                  <Loader2 className="w-3 h-3 animate-spin text-[#E8B968]" /> Resolving via ENSv2…
                 </span>
               )}
               {!resolvingEns && recipientInput.includes(".") && resolvedRecipient && (
-                <span className="text-emerald-400 font-mono flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Resolved → {resolvedRecipient.slice(0, 8)}...{resolvedRecipient.slice(-6)}
+                <span className="text-[#B8D5FF] flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#7EB2FF]" />
+                  Resolved → {resolvedRecipient.slice(0, 8)}…{resolvedRecipient.slice(-6)}
                 </span>
               )}
               {!resolvingEns && recipientInput.includes(".") && !resolvedRecipient && (
-                <span className="text-amber-400">ENS name not found on Sepolia.</span>
+                <span className="text-[#EB8A72]">ENS name not found on Sepolia.</span>
               )}
             </div>
           </div>
 
-          {/* Amount */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-medium text-slate-400">Amount</label>
+              <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#B8AE9A]">
+                Amount
+              </label>
               {selectedCoin && (
                 <button
                   type="button"
                   onClick={() => setAmountInput(selectedCoin.formatted)}
-                  className="text-xs text-emerald-400 hover:text-emerald-300 font-mono"
+                  className="text-xs text-[#E8B968] hover:text-[#FFF6E3] font-mono"
                 >
                   Max: {Number(selectedCoin.formatted).toFixed(5)} {selectedCoin.token.symbol}
                 </button>
@@ -225,27 +228,26 @@ export function SendModal({
               inputMode="decimal"
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}
-              placeholder="0.005"
-              className="w-full rounded-2xl bg-obsidian-950 border border-white/10 focus:border-emerald-400/60 outline-none px-4 py-3 text-base font-mono text-white placeholder:text-slate-600"
+              placeholder="0.002"
+              className="w-full rounded-lg bg-[#07070F] border border-[#E8B968]/22 focus:border-[#E8B968] outline-none px-3.5 py-3 text-base font-mono text-[#FFF6E3] placeholder:text-[#5A554E]"
             />
           </div>
 
-          {/* Auto-Shield Preview */}
-          <div className="p-3.5 rounded-2xl bg-emerald-500/[0.06] border border-emerald-500/20 text-xs text-slate-300 space-y-1">
-            <div className="flex items-center gap-1.5 text-emerald-300 font-semibold">
-              <ShieldCheck className="w-4 h-4" />
-              Atomic Post-Quantum Rotation Included
+          <div className="p-3.5 rounded-lg bg-[#7EB2FF]/[0.06] border border-[#7EB2FF]/22 text-xs space-y-1">
+            <div className="flex items-center gap-1.5 text-[#B8D5FF] font-mono text-[11px] font-semibold">
+              <Orbit className="w-3.5 h-3.5 text-[#E8B968]" />
+              ATOMIC BINARY HANDOFF (1 EIP-7702 TX)
             </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              In 1 EIP-7702 tx: executes transfer, sweeps all remaining coins &amp; Uniswap LP NFTs
-              to fresh <span className="font-mono text-slate-200">Vault #{currentVaultIndex + 1}</span>{" "}
-              ({nextVaultAddress.slice(0, 6)}...{nextVaultAddress.slice(-4)}), and rotates{" "}
-              <span className="text-emerald-300">{fullEnsName || "ENS"}</span> automatically.
+            <p className="text-[11px] text-[#9A9387] leading-relaxed">
+              Executes transfer, sweeps all coins &amp; Uniswap LP NFTs to veiled{" "}
+              <span className="font-mono text-[#E5F0FF]">Vault #{currentVaultIndex + 1}</span> (
+              {nextVaultAddress.slice(0, 6)}…{nextVaultAddress.slice(-4)}), and rotates{" "}
+              <span className="text-[#E8B968]">{fullEnsName || "ENS"}</span> automatically.
             </p>
           </div>
 
           {error && (
-            <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2">
+            <div className="p-3 rounded-lg bg-[#D9664C]/12 border border-[#D9664C]/40 text-[#F4B4A4] text-xs flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -254,12 +256,12 @@ export function SendModal({
           <button
             type="submit"
             disabled={submitting || !resolvedRecipient || !amountInput}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 disabled:opacity-40 text-obsidian-950 font-semibold text-sm transition flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-lg bg-gradient-to-r from-[#E8B968] via-[#F2CE88] to-[#D9A24B] hover:brightness-105 disabled:opacity-35 text-[#090912] font-semibold text-sm transition flex items-center justify-center gap-2"
           >
             {submitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Executing Atomic Send &amp; Rotate...</span>
+                <span>Executing Atomic Send &amp; Rotate…</span>
               </>
             ) : (
               <span>Send &amp; Auto-Rotate Shield</span>

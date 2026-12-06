@@ -6,8 +6,8 @@ import {
   AlertCircle,
   ArrowDownUp,
   Loader2,
+  Orbit,
   Repeat,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import { type DiscoveredCoin } from "@/lib/discovery";
@@ -118,7 +118,7 @@ export function SwapModal({
 
     try {
       setSubmitting(true);
-      const minOut = (quote.amountOut * 92n) / 100n; // 8% testnet slippage guard
+      const minOut = (quote.amountOut * 92n) / 100n;
       const calls = buildUniswapSwapCalls({
         tokenIn: tokenInCoin.token,
         tokenOut: tokenOutCoin.token,
@@ -128,11 +128,13 @@ export function SwapModal({
         nextVault: nextVaultAddress,
       });
 
-      const formattedOut = Number(formatUnits(quote.amountOut, tokenOutCoin.token.decimals)).toPrecision(4);
+      const formattedOut = Number(
+        formatUnits(quote.amountOut, tokenOutCoin.token.decimals)
+      ).toPrecision(4);
       await onExecute({
         calls,
         actionTitle: `Uniswap Swap ${amountInStr.trim()} ${tokenInCoin.token.symbol} → ${tokenOutCoin.token.symbol}`,
-        actionDetail: `~${formattedOut} ${tokenOutCoin.token.symbol} routed to fresh Vault #${currentVaultIndex + 1} · ${fullEnsName || "ENS"} updated`,
+        actionDetail: `~${formattedOut} ${tokenOutCoin.token.symbol} routed to veiled Vault #${currentVaultIndex + 1} · ${fullEnsName || "ENS"} updated`,
       });
       onClose();
     } catch (err) {
@@ -143,37 +145,38 @@ export function SwapModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md glass-card rounded-3xl p-6 shadow-2xl border-white/15">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div className="w-full max-w-md star-plate reticle-corners rounded-xl p-6">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-pink-500/15 border border-pink-500/25 flex items-center justify-center">
-              <Repeat className="w-5 h-5 text-pink-400" />
+            <div className="w-9 h-9 rounded-lg bg-[#E8B968]/12 border border-[#E8B968]/30 flex items-center justify-center">
+              <Repeat className="w-4 h-4 text-[#E8B968]" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-white">Uniswap V3 Swap</h3>
-              <p className="text-xs text-slate-400">Live Sepolia QuoterV2 + SwapRouter02</p>
+              <h3 className="font-serif text-xl font-semibold text-[#FFF6E3]">Uniswap V3 Swap</h3>
+              <p className="text-[11px] font-mono text-[#9A9387]">
+                Live Sepolia QuoterV2 + SwapRouter02
+              </p>
             </div>
           </div>
           <button
             onClick={onClose}
             disabled={submitting}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition"
+            className="p-2 rounded text-[#8E877B] hover:text-[#FFF6E3] hover:bg-white/5 transition"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSwap} className="space-y-3">
-          {/* Sell Box */}
-          <div className="p-4 rounded-2xl bg-obsidian-950 border border-white/10">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-              <span>You Pay</span>
+          <div className="p-4 rounded-lg bg-[#07070F] border border-[#E8B968]/22">
+            <div className="flex items-center justify-between text-[11px] font-mono text-[#9A9387] mb-2">
+              <span className="uppercase tracking-[0.12em]">You Pay</span>
               {tokenInCoin && (
                 <button
                   type="button"
                   onClick={() => setAmountInStr(tokenInCoin.formatted)}
-                  className="font-mono text-emerald-400 hover:text-emerald-300"
+                  className="text-[#E8B968] hover:text-[#FFF6E3]"
                 >
                   Bal: {Number(tokenInCoin.formatted).toFixed(5)}
                 </button>
@@ -186,15 +189,15 @@ export function SwapModal({
                 value={amountInStr}
                 onChange={(e) => setAmountInStr(e.target.value)}
                 placeholder="0.0"
-                className="w-full bg-transparent text-2xl font-mono text-white outline-none placeholder:text-slate-600"
+                className="w-full bg-transparent text-2xl font-mono text-[#FFF6E3] outline-none placeholder:text-[#5A554E]"
               />
               <select
                 value={inAddr}
                 onChange={(e) => setInAddr(e.target.value)}
-                className="shrink-0 rounded-xl bg-white/10 border border-white/10 px-3 py-2 text-sm font-semibold text-white outline-none"
+                className="shrink-0 rounded-md bg-[#141425] border border-[#E8B968]/25 px-3 py-2 text-xs font-mono font-semibold text-[#FFF6E3] outline-none"
               >
                 {coins.map((c) => (
-                  <option key={c.token.address} value={c.token.address} className="bg-obsidian-900">
+                  <option key={c.token.address} value={c.token.address} className="bg-[#0B0B14]">
                     {c.token.symbol}
                   </option>
                 ))}
@@ -202,44 +205,42 @@ export function SwapModal({
             </div>
           </div>
 
-          {/* Flip button */}
           <div className="flex justify-center -my-1.5 relative z-10">
             <button
               type="button"
               onClick={handleFlip}
-              className="p-2 rounded-xl bg-obsidian-800 border border-white/15 text-slate-300 hover:text-white hover:border-emerald-400/40 transition"
+              className="p-2 rounded-md bg-[#121221] border border-[#E8B968]/35 text-[#E8B968] hover:text-[#FFF6E3] transition"
             >
               <ArrowDownUp className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Receive Box */}
-          <div className="p-4 rounded-2xl bg-obsidian-950 border border-white/10">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-              <span>You Receive (in fresh Vault #{currentVaultIndex + 1})</span>
+          <div className="p-4 rounded-lg bg-[#07070F] border border-[#7EB2FF]/22">
+            <div className="flex items-center justify-between text-[11px] font-mono text-[#9A9387] mb-2">
+              <span>Receive in Vault #{currentVaultIndex + 1}</span>
               {quote && quote.fee > 0 && (
-                <span className="font-mono text-pink-300">Pool {(quote.fee / 10000).toFixed(2)}%</span>
+                <span className="text-[#B8D5FF]">Pool {(quote.fee / 10000).toFixed(2)}%</span>
               )}
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-full text-2xl font-mono text-white truncate">
+              <div className="w-full text-2xl font-mono text-[#E5F0FF] truncate">
                 {quoting ? (
-                  <span className="text-sm text-slate-500 flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" /> Quoting Uniswap V3...
+                  <span className="text-xs text-[#9A9387] flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#E8B968]" /> Quoting Uniswap V3…
                   </span>
                 ) : quote && tokenOutCoin ? (
                   Number(formatUnits(quote.amountOut, tokenOutCoin.token.decimals)).toPrecision(5)
                 ) : (
-                  <span className="text-slate-600">0.0</span>
+                  <span className="text-[#5A554E]">0.0</span>
                 )}
               </div>
               <select
                 value={outAddr}
                 onChange={(e) => setOutAddr(e.target.value)}
-                className="shrink-0 rounded-xl bg-white/10 border border-white/10 px-3 py-2 text-sm font-semibold text-white outline-none"
+                className="shrink-0 rounded-md bg-[#141425] border border-[#7EB2FF]/28 px-3 py-2 text-xs font-mono font-semibold text-[#E5F0FF] outline-none"
               >
                 {coins.map((c) => (
-                  <option key={c.token.address} value={c.token.address} className="bg-obsidian-900">
+                  <option key={c.token.address} value={c.token.address} className="bg-[#0B0B14]">
                     {c.token.symbol}
                   </option>
                 ))}
@@ -247,26 +248,25 @@ export function SwapModal({
             </div>
           </div>
 
-          {/* Atomic Rotation Notice */}
-          <div className="p-3.5 rounded-2xl bg-emerald-500/[0.06] border border-emerald-500/20 text-[11px] text-slate-400 leading-relaxed">
-            <div className="flex items-center gap-1.5 text-emerald-300 font-semibold text-xs mb-1">
-              <ShieldCheck className="w-4 h-4" />
-              Atomic Swap + Sweep + ENS Rotate (1 Tx)
+          <div className="p-3.5 rounded-lg bg-[#7EB2FF]/[0.06] border border-[#7EB2FF]/22 text-[11px] text-[#9A9387] leading-relaxed">
+            <div className="flex items-center gap-1.5 text-[#B8D5FF] font-mono font-semibold mb-1">
+              <Orbit className="w-3.5 h-3.5 text-[#E8B968]" />
+              ATOMIC SWAP + SWEEP + ENSv2 ROTATE (1 TX)
             </div>
-            Swapped {tokenOutCoin?.token.symbol} routes directly to unexposed{" "}
-            <span className="font-mono text-slate-200">Vault #{currentVaultIndex + 1}</span> while
-            remaining coins, LP NFTs &amp; <span className="text-emerald-300">{fullEnsName}</span>{" "}
-            rotate atomically.
+            Swapped {tokenOutCoin?.token.symbol} lands directly in veiled{" "}
+            <span className="font-mono text-[#E5F0FF]">Vault #{currentVaultIndex + 1}</span> while
+            all coins, LP NFTs &amp; <span className="text-[#E8B968]">{fullEnsName}</span> rotate
+            atomically.
           </div>
 
           {!quoting && amountInStr && Number(amountInStr) > 0 && !quote && (
-            <div className="text-xs text-amber-400 px-1">
+            <div className="text-xs text-[#E8B968] px-1">
               No direct liquid Sepolia V3 pool for this pair — try swapping via ETH / WETH.
             </div>
           )}
 
           {error && (
-            <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2">
+            <div className="p-3 rounded-lg bg-[#D9664C]/12 border border-[#D9664C]/40 text-[#F4B4A4] text-xs flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -275,12 +275,12 @@ export function SwapModal({
           <button
             type="submit"
             disabled={submitting || quoting || !quote}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-pink-500 to-fuchsia-500 hover:from-pink-400 hover:to-fuchsia-400 disabled:opacity-40 text-white font-semibold text-sm transition flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-lg bg-gradient-to-r from-[#E8B968] via-[#F2CE88] to-[#D9A24B] hover:brightness-105 disabled:opacity-35 text-[#090912] font-semibold text-sm transition flex items-center justify-center gap-2"
           >
             {submitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Swapping &amp; Rotating Shield...</span>
+                <span>Swapping &amp; Rotating Orbit…</span>
               </>
             ) : (
               <span>Swap on Uniswap &amp; Rotate</span>

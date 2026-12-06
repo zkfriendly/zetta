@@ -1,14 +1,30 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Cormorant_Garamond, IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-serif",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+});
+
+const ibmMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
+});
 
 export const metadata: Metadata = {
-  title: "Zetta — Post-Quantum Rotating Ethereum Wallet",
+  title: "Zetta — Binary Post-Quantum Vault",
   description:
-    "One-click atomic burn-and-rotate post-quantum Ethereum wallet powered by EIP-7702, ENSv2 Universal Pointer, and Uniswap.",
+    "Inspired by eclipsing binary Zeta stars: one key shines and burns to zero while its veiled companion inherits every coin, Uniswap position, and ENSv2 coordinate atomically.",
 };
 
 export default function RootLayout({
@@ -17,8 +33,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${mono.variable} dark`}>
-      <body className="min-h-screen quantum-grid font-sans text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+    <html
+      lang="en"
+      className={`${cormorant.variable} ${spaceGrotesk.variable} ${ibmMono.variable} dark`}
+    >
+      <body className="min-h-screen celestial-canvas font-sans text-[#EDE8DC] antialiased selection:bg-[#E8B968]/30 selection:text-[#FFF4DA]">
         {children}
       </body>
     </html>
