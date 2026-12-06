@@ -13,22 +13,23 @@ let relayerQueue: Promise<unknown> = Promise.resolve();
  * falling back to ./.env or workspace root ../.env for seamless local dev.
  */
 export function loadServerEnv(name: string): string | null {
-  const direct = process.env[name]?.trim();
-  if (direct) return direct;
+  const rawDirect = process.env[name]?.trim();
+  if (rawDirect) return rawDirect.replace(/^["']|["']$/g, "").trim();
   if (envCache.has(name)) return envCache.get(name) ?? null;
 
   const candidates = [
     path.resolve(process.cwd(), ".env"),
     path.resolve(process.cwd(), "../.env"),
+    "/etc/secrets/.env",
   ];
 
-  const pattern = new RegExp(`^${name}\\s*=\\s*(.+)$`, "m");
+  const pattern = new RegExp(`^(?:export\\s+)?${name}\\s*=\\s*(.+)$`, "m");
   for (const filePath of candidates) {
     if (fs.existsSync(filePath)) {
       const content = fs.readFileSync(filePath, "utf8");
       const match = content.match(pattern);
       if (match && match[1].trim()) {
-        const cleaned = match[1].trim().replace(/^["']|["']$/g, "");
+        const cleaned = match[1].trim().replace(/^["']|["']$/g, "").trim();
         envCache.set(name, cleaned);
         return cleaned;
       }
@@ -44,7 +45,12 @@ function loadPrivateKey(): Hex {
   if (key && /^0x[0-9a-fA-F]{64}$/.test(key)) {
     return key as Hex;
   }
-  throw new Error("PRIVATE_KEY not found in environment or .env file");
+  if (key && /^[0-9a-fA-F]{64}$/.test(key)) {
+    return `0x${key}` as Hex;
+  }
+  throw new Error(
+    "PRIVATE_KEY not found in environment or .env file. Add PRIVATE_KEY and GEMINI_API_KEY in Render → Environment."
+  );
 }
 
 export function getServerRpcUrls(): string[] {
