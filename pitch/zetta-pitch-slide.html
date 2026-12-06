@@ -3,27 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zetta — Why Automated Post-Quantum Bunker Mode Matters Now</title>
+  <title>The Zetta Chronicle — Special Cryptography Edition</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,600;1,700&display=swap"
     rel="stylesheet"
   />
   <style>
     :root {
-      --bg: #080b12;
-      --surface: #0f1627;
-      --surface-2: #141d34;
-      --gold: #f2c166;
-      --gold-soft: #fae0a8;
-      --blue: #7bb6ff;
-      --blue-soft: #c5dfff;
-      --rose: #fb7185;
-      --amber: #fbbf24;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --line: rgba(255, 255, 255, 0.11);
+      --paper: #f4efe6;
+      --paper-tint: #ebe4d6;
+      --ink: #141619;
+      --ink-soft: #2e3238;
+      --muted: #5a564e;
+      --rule: #c5bcab;
+      --rule-strong: #1b1d20;
+      --crimson: #8f1d1d;
+      --brass: #b7852b;
+      --brass-light: #e5c17b;
     }
 
     * {
@@ -36,9 +34,9 @@
     body {
       width: 100%;
       height: 100%;
-      background: #04060a;
-      color: var(--text);
-      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #171614;
+      color: var(--ink);
+      font-family: "Newsreader", Georgia, "Times New Roman", serif;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -46,814 +44,708 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Crisp 16:9 Slide Stage that scales proportionally to any viewport */
     .stage-wrap {
       width: 100vw;
       height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0;
     }
 
-    .slide {
+    /* Exact 1920x1080 16:9 Broadsheet Front Page */
+    .sheet {
       position: relative;
       width: 1920px;
       height: 1080px;
       background:
-        radial-gradient(ellipse 68% 55% at 15% 12%, rgba(251, 113, 133, 0.12), transparent 62%),
-        radial-gradient(ellipse 60% 55% at 85% 18%, rgba(123, 182, 255, 0.13), transparent 60%),
-        radial-gradient(ellipse 65% 45% at 52% 96%, rgba(242, 193, 102, 0.14), transparent 60%),
-        var(--bg);
-      overflow: hidden;
+        radial-gradient(circle at 20% 10%, rgba(255, 252, 245, 0.55), transparent 55%),
+        radial-gradient(circle at 85% 90%, rgba(212, 198, 174, 0.25), transparent 55%),
+        var(--paper);
+      color: var(--ink);
+      padding: 30px 54px 28px;
       display: grid;
-      grid-template-rows: auto 1fr auto;
-      gap: 18px;
-      padding: 26px 44px 26px;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 0;
+      overflow: hidden;
       transform-origin: center center;
-      box-shadow: 0 30px 120px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 32px 100px rgba(0, 0, 0, 0.65);
     }
 
-    /* Subtle cosmic grid + orbital arcs */
-    .bg-svg {
+    /* Subtle paper grain overlay */
+    .sheet::before {
+      content: "";
       position: absolute;
       inset: 0;
-      width: 100%;
-      height: 100%;
+      background-image: radial-gradient(rgba(20, 22, 25, 0.03) 1px, transparent 0);
+      background-size: 4px 4px;
       pointer-events: none;
       z-index: 0;
     }
 
-    /* TOP BAR */
-    .header {
+    .sheet > * {
       position: relative;
-      z-index: 2;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 32px;
+      z-index: 1;
     }
 
-    .title-block {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .breaking-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      width: fit-content;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(251, 113, 133, 0.14);
-      border: 1px solid rgba(251, 113, 133, 0.45);
-      color: #fecdd3;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .pulse-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--rose);
-      box-shadow: 0 0 12px var(--rose);
-      animation: pulse 1.6s ease-in-out infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.8); }
-    }
-
-    .headline {
-      font-size: 42px;
-      font-weight: 800;
-      line-height: 1.08;
-      letter-spacing: -0.028em;
-      color: #ffffff;
-      white-space: nowrap;
-    }
-
-    .headline .gold {
-      color: var(--gold);
-    }
-
-    .headline .rose {
-      color: var(--rose);
-    }
-
-    .brand-chip {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 12px 20px;
-      border-radius: 18px;
-      background: rgba(15, 22, 39, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(12px);
-      flex-shrink: 0;
-    }
-
-    .brand-text {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .brand-name {
-      font-size: 24px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      color: #fff;
-    }
-
-    .brand-sub {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 12px;
-      color: var(--blue-soft);
-      letter-spacing: 0.04em;
-    }
-
-    /* CENTER EVIDENCE BOARD (3-column collage) */
-    .board {
-      position: relative;
-      z-index: 2;
+    /* =========================================
+       1. MASTHEAD
+       ========================================= */
+    .masthead {
       display: grid;
-      grid-template-columns: 1.18fr 1fr 1fr;
-      gap: 24px;
-      align-items: stretch;
-      padding: 4px 2px;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 3px solid var(--rule-strong);
+      position: relative;
+    }
+
+    .masthead::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -7px;
+      height: 1px;
+      background: var(--rule-strong);
+    }
+
+    .mast-side {
+      font-family: "Inter", sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .mast-side.right {
+      text-align: right;
+    }
+
+    .mast-side strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .mast-center {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 28px;
+    }
+
+    .mast-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 44px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    /* =========================================
+       2. BANNER HEADLINE
+       ========================================= */
+    .banner {
+      padding: 18px 0 16px;
+      border-bottom: 1.5px solid var(--rule-strong);
+      text-align: center;
+    }
+
+    .banner-headline {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 62px;
+      font-weight: 900;
+      letter-spacing: -0.018em;
+      line-height: 1.03;
+      color: var(--ink);
+    }
+
+    .banner-headline em {
+      font-style: italic;
+      color: var(--crimson);
+      font-weight: 800;
+    }
+
+    .banner-deck {
+      margin-top: 8px;
+      font-family: "Newsreader", Georgia, serif;
+      font-style: italic;
+      font-size: 22.5px;
+      font-weight: 400;
+      color: var(--ink-soft);
+      line-height: 1.3;
+    }
+
+    /* =========================================
+       3. 4-COLUMN EDITORIAL BROADSHEET GRID
+       ========================================= */
+    .columns {
+      display: grid;
+      grid-template-columns: 1.52fr 1.02fr 1.02fr;
+      padding: 20px 0 18px;
       min-height: 0;
     }
 
     .col {
       display: flex;
       flex-direction: column;
-      gap: 18px;
       min-height: 0;
     }
 
-    .card {
-      position: relative;
-      background: linear-gradient(160deg, rgba(20, 29, 52, 0.94), rgba(13, 19, 34, 0.96));
-      border: 1px solid var(--line);
-      border-radius: 22px;
-      padding: 20px 24px;
-      box-shadow: 0 22px 54px -18px rgba(0, 0, 0, 0.72);
+    .col-lead {
+      padding-right: 34px;
+      border-right: 1px solid var(--rule);
+    }
+
+    .col-mid {
+      padding: 0 32px;
+      border-right: 1px solid var(--rule);
+      justify-content: space-between;
+    }
+
+    .col-right {
+      padding-left: 32px;
+      justify-content: space-between;
+    }
+
+    .kicker {
+      font-family: "Inter", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      margin-bottom: 6px;
       display: flex;
-      flex-direction: column;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
-      transition: transform 0.25s ease, border-color 0.25s ease;
     }
 
-    .card:hover {
-      border-color: rgba(242, 193, 102, 0.45);
-    }
-
-    .tilt-left {
-      transform: rotate(-1.1deg);
-    }
-    .tilt-right {
-      transform: rotate(1.1deg);
-    }
-    .tilt-left-sm {
-      transform: rotate(-0.7deg);
-    }
-    .tilt-right-sm {
-      transform: rotate(0.85deg);
-    }
-
-    /* Pin tack accent */
-    .pin {
-      position: absolute;
-      top: -9px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      border: 2px solid #080b12;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
-    }
-    .pin-rose { background: var(--rose); }
-    .pin-gold { background: var(--gold); }
-    .pin-blue { background: var(--blue); }
-
-    /* HERO TWEET CARD (Justin Drake) */
-    .tweet-card {
-      flex: 1;
-      border: 1.5px solid rgba(242, 193, 102, 0.48);
-      background: linear-gradient(155deg, rgba(23, 31, 56, 0.97), rgba(12, 17, 30, 0.98));
-      padding: 26px 28px;
-      justify-content: flex-start;
-      gap: 22px;
-    }
-
-    .tweet-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-    }
-
-    .author-row {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .avatar {
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #f2c166, #7bb6ff);
-      color: #080b12;
-      font-weight: 800;
-      font-size: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 0 20px rgba(242, 193, 102, 0.35);
-    }
-
-    .author-name {
-      font-size: 21px;
-      font-weight: 800;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .author-handle {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 14px;
-      color: var(--muted);
-    }
-
-    .x-badge {
-      padding: 6px 12px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      font-family: "JetBrains Mono", monospace;
-      font-size: 13px;
-      font-weight: 700;
-      color: #e2e8f0;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .tweet-body {
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      font-size: 22px;
-      line-height: 1.46;
-      color: #e2e8f0;
-    }
-
-    .tweet-lead {
-      font-size: 25px;
-      font-weight: 700;
-      color: #ffffff;
-      line-height: 1.34;
-    }
-
-    .hl-rose {
-      background: rgba(251, 113, 133, 0.22);
-      color: #ffe4e6;
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-weight: 700;
-    }
-
-    .hl-gold {
-      background: rgba(242, 193, 102, 0.22);
-      color: #fef3c7;
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-weight: 700;
-    }
-
-    .hl-blue {
-      background: rgba(123, 182, 255, 0.22);
-      color: #dbeafe;
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-weight: 700;
-    }
-
-    .tweet-foot {
-      margin-top: auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding-top: 14px;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      font-family: "JetBrains Mono", monospace;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    /* Fun Sticky Note Stamp on Justin Drake's Tweet */
-    .sticky-note {
-      position: absolute;
-      bottom: 72px;
-      right: -14px;
-      transform: rotate(2.8deg);
-      background: linear-gradient(135deg, #f7cf7d, #e9b14b);
-      color: #090d16;
-      padding: 12px 18px;
-      border-radius: 12px;
-      font-size: 15px;
-      font-weight: 800;
-      line-height: 1.25;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
-      border: 2px solid #fff7e0;
-      max-width: 260px;
-      z-index: 5;
-    }
-
-    /* META TAGS INSIDE CARDS */
-    .card-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-family: "JetBrains Mono", monospace;
+    .kicker .dateline {
+      font-family: "IBM Plex Mono", monospace;
       font-size: 11.5px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .tag-rose {
-      color: #fecdd3;
-      background: rgba(251, 113, 133, 0.18);
-      border: 1px solid rgba(251, 113, 133, 0.4);
-      padding: 4px 10px;
-      border-radius: 8px;
-    }
-
-    .tag-gold {
-      color: var(--gold-soft);
-      background: rgba(242, 193, 102, 0.16);
-      border: 1px solid rgba(242, 193, 102, 0.38);
-      padding: 4px 10px;
-      border-radius: 8px;
-    }
-
-    .tag-blue {
-      color: var(--blue-soft);
-      background: rgba(123, 182, 255, 0.16);
-      border: 1px solid rgba(123, 182, 255, 0.38);
-      padding: 4px 10px;
-      border-radius: 8px;
-    }
-
-    .date-label {
+      font-weight: 500;
       color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .story-hed-lg {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 32.5px;
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .story-hed {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 26.5px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    .byline {
+      font-family: "Inter", sans-serif;
+      font-size: 12.5px;
       font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--rule);
     }
 
-    .clip-headline {
-      font-size: 22px;
-      font-weight: 800;
-      line-height: 1.22;
-      letter-spacing: -0.02em;
-      color: #ffffff;
+    .byline strong {
+      color: var(--ink);
     }
 
-    .clip-body {
-      font-size: 15.5px;
-      line-height: 1.44;
-      color: #cbd5e1;
-    }
-
-    /* SPECIAL WIRE ALERT CARD */
-    .wire-card {
-      flex: 1.15;
-      border-color: rgba(251, 113, 133, 0.45);
-      background: linear-gradient(155deg, rgba(44, 18, 30, 0.72), rgba(15, 22, 39, 0.96));
-    }
-
-    .logos-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-    }
-
-    .logo-pill {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 4px 9px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      color: #f1f5f9;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    /* PRESS CLIPPING CARD */
-    .press-card {
-      flex: 0.92;
-      border-color: rgba(251, 191, 36, 0.32);
-    }
-
-    /* PAPER / STAT CARD */
-    .paper-card {
-      flex: 1.05;
-      border-color: rgba(123, 182, 255, 0.42);
-      background: linear-gradient(155deg, rgba(17, 32, 58, 0.92), rgba(13, 19, 34, 0.96));
-    }
-
-    .stat-row {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 12px 16px;
-      border-radius: 14px;
-      background: rgba(8, 11, 18, 0.72);
-      border: 1px solid rgba(123, 182, 255, 0.25);
-    }
-
-    .big-stat {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 36px;
-      font-weight: 800;
-      color: var(--blue);
-      line-height: 1;
-      white-space: nowrap;
-    }
-
-    .stat-desc {
-      font-size: 14.5px;
-      line-height: 1.35;
-      color: #cbd5e1;
-    }
-
-    /* VITALIK QUOTE CARD */
-    .vitalik-card {
-      flex: 1;
-      border-color: rgba(123, 182, 255, 0.3);
-    }
-
-    .quote-text {
-      font-size: 18px;
-      line-height: 1.46;
-      color: #e2e8f0;
-      font-style: italic;
-    }
-
-    /* BOTTOM ZETTA SOLUTION / LAUNCH STRIP */
-    .footer-banner {
-      position: relative;
-      z-index: 3;
-      border-radius: 22px;
-      background: linear-gradient(95deg, rgba(242, 193, 102, 0.14), rgba(15, 22, 39, 0.95) 32%, rgba(123, 182, 255, 0.16));
-      border: 1.5px solid rgba(242, 193, 102, 0.42);
-      padding: 18px 28px;
+    /* Two-column internal prose for the Lead Story */
+    .lead-prose-grid {
       display: grid;
-      grid-template-columns: 1.05fr 1.55fr auto;
+      grid-template-columns: 1fr 1fr;
       gap: 24px;
-      align-items: center;
-      box-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.8);
+      margin-bottom: 18px;
     }
 
-    .agent-twist {
+    .body-copy {
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 19.5px;
+      line-height: 1.48;
+      color: var(--ink-soft);
+      text-align: left;
+      hyphens: none;
+    }
+
+    .body-copy strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .dropcap::first-letter {
+      float: left;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 62px;
+      font-weight: 900;
+      line-height: 0.82;
+      padding: 6px 10px 0 0;
+      color: var(--ink);
+    }
+
+    /* Classic Double-Ruled Editorial Pull Quote (Justin Drake) */
+    .pullquote {
+      margin-top: auto;
+      padding: 18px 22px 16px;
+      background: var(--paper-tint);
+      border-top: 2.5px solid var(--rule-strong);
+      border-bottom: 2.5px solid var(--rule-strong);
+      position: relative;
+    }
+
+    .pullquote-mark {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 23.5px;
+      font-weight: 700;
+      font-style: italic;
+      line-height: 1.32;
+      color: var(--ink);
+    }
+
+    .pullquote-mark u {
+      text-decoration: none;
+      border-bottom: 2px solid var(--crimson);
+      padding-bottom: 1px;
+    }
+
+    .pullquote-attr {
+      margin-top: 10px;
       display: flex;
-      flex-direction: column;
-      gap: 5px;
-      border-right: 1px solid rgba(255, 255, 255, 0.12);
-      padding-right: 22px;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "Inter", sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
     }
 
-    .twist-eyebrow {
-      font-family: "JetBrains Mono", monospace;
+    .pullquote-attr .annot {
+      font-family: "Newsreader", Georgia, serif;
+      font-style: italic;
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--crimson);
+    }
+
+    /* Secondary story dividers */
+    .story-divider {
+      height: 1px;
+      background: var(--rule);
+      margin: 10px 0;
+      position: relative;
+    }
+
+    .story-divider::after {
+      content: "◆";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--paper);
+      padding: 0 10px;
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    .signatories {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dotted var(--rule);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    /* Classic Editorial Figure Callout (20x) */
+    .editorial-stat {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 18px;
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-top: 1.5px solid var(--rule-strong);
+      border-bottom: 1.5px solid var(--rule-strong);
+      background: rgba(235, 228, 214, 0.55);
+    }
+
+    .stat-num {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 52px;
+      font-weight: 900;
+      line-height: 0.95;
+      color: var(--crimson);
+    }
+
+    .stat-caption {
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 16px;
+      line-height: 1.38;
+      color: var(--ink-soft);
+    }
+
+    /* Framed Editorial Sidebar: The Agentic Paradox */
+    .editorial-box {
+      padding: 16px 18px;
+      border: 1.5px solid var(--rule-strong);
+      background: var(--paper-tint);
+    }
+
+    .editorial-box-title {
+      font-family: "Inter", sans-serif;
       font-size: 12px;
       font-weight: 700;
-      color: var(--rose);
-      letter-spacing: 0.08em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
+      color: var(--ink);
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--rule);
     }
 
-    .twist-text {
-      font-size: 16.5px;
-      line-height: 1.36;
-      color: #f1f5f9;
-      font-weight: 600;
+    /* Vitalik classic block quote */
+    .vitalik-quote {
+      font-family: "Newsreader", Georgia, serif;
+      font-style: italic;
+      font-size: 19.5px;
+      line-height: 1.46;
+      color: var(--ink);
+      padding-left: 16px;
+      border-left: 2.5px solid var(--rule-strong);
+      margin-top: 6px;
     }
 
-    .twist-text strong {
-      color: var(--gold-soft);
+    .vitalik-credit {
+      margin-top: 8px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
     }
 
-    .zetta-solution {
+    /* =========================================
+       4. REFINED DARK-INK COLOPHON / ZETTA BANNER
+       ========================================= */
+    .colophon {
+      background: #12151c;
+      color: #f4efe6;
+      padding: 18px 28px;
+      border-top: 3px solid var(--brass);
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .colo-brand {
       display: flex;
-      flex-direction: column;
-      gap: 10px;
+      align-items: center;
+      gap: 14px;
+      padding-right: 26px;
+      border-right: 1px solid rgba(244, 239, 230, 0.18);
     }
 
-    .solution-title {
-      font-size: 21px;
-      font-weight: 800;
+    .colo-name {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
       color: #ffffff;
-      line-height: 1.2;
+      line-height: 1;
     }
 
-    .solution-title span {
-      color: var(--gold);
-    }
-
-    .pillars {
-      display: flex;
-      flex-wrap: nowrap;
-      gap: 10px;
-    }
-
-    .pillar {
-      padding: 7px 12px;
-      border-radius: 10px;
-      background: rgba(8, 11, 18, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.13);
-      font-family: "JetBrains Mono", monospace;
-      font-size: 13px;
+    .colo-sub {
+      font-family: "Inter", sans-serif;
+      font-size: 11.5px;
       font-weight: 600;
-      color: #e2e8f0;
-      white-space: nowrap;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brass-light);
+      margin-top: 4px;
     }
 
-    .pillar b {
-      color: var(--blue);
+    .colo-specs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
     }
 
-    .pillar em {
-      font-style: normal;
-      color: var(--gold);
+    .spec-item {
+      border-left: 1px solid rgba(244, 239, 230, 0.16);
+      padding-left: 16px;
     }
 
-    .demo-cta {
+    .spec-item:first-child {
+      border-left: none;
+      padding-left: 0;
+    }
+
+    .spec-k {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--brass-light);
+      margin-bottom: 3px;
+    }
+
+    .spec-v {
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 17px;
+      color: #f4efe6;
+      line-height: 1.25;
+    }
+
+    .demo-action {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 8px;
+      gap: 5px;
     }
 
-    .demo-btn {
+    .demo-link {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      padding: 16px 26px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, #f6cc76, #e8af48);
-      color: #080b12;
-      font-size: 20px;
-      font-weight: 800;
+      padding: 13px 24px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Inter", sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
       text-decoration: none;
-      letter-spacing: -0.01em;
-      box-shadow: 0 12px 32px rgba(242, 193, 102, 0.35);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      border: 1px solid var(--paper);
+      transition: background 0.15s ease, color 0.15s ease;
       white-space: nowrap;
     }
 
-    .demo-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 16px 40px rgba(242, 193, 102, 0.5);
+    .demo-link:hover {
+      background: var(--brass-light);
+      border-color: var(--brass-light);
     }
 
-    .demo-url {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 12.5px;
-      color: var(--blue-soft);
+    .demo-caption {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      color: rgba(244, 239, 230, 0.68);
+      letter-spacing: 0.04em;
     }
   </style>
 </head>
 <body>
   <div class="stage-wrap">
-    <section class="slide" id="slide">
-      <!-- Subtle Binary Star & Evidence String Backdrop -->
-      <svg class="bg-svg" viewBox="0 0 1920 1080" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- Orbital rings inspired by Binary Zeta Stars -->
-        <ellipse cx="960" cy="540" rx="840" ry="390" transform="rotate(-8 960 540)" stroke="#7BB6FF" stroke-opacity="0.08" stroke-width="1.5" stroke-dasharray="8 10" />
-        <ellipse cx="960" cy="540" rx="640" ry="270" transform="rotate(6 960 540)" stroke="#F2C166" stroke-opacity="0.08" stroke-width="1.5" stroke-dasharray="6 10" />
-        <!-- Subtle dotted evidence threads converging toward bottom Zetta bar -->
-        <path d="M 380 780 Q 520 845 780 865" stroke="#F2C166" stroke-opacity="0.32" stroke-width="2" stroke-dasharray="6 6" />
-        <path d="M 980 785 L 980 860" stroke="#FB7185" stroke-opacity="0.32" stroke-width="2" stroke-dasharray="6 6" />
-        <path d="M 1540 780 Q 1400 845 1180 865" stroke="#7BB6FF" stroke-opacity="0.32" stroke-width="2" stroke-dasharray="6 6" />
-        <!-- Subtle Starfield Dots -->
-        <circle cx="140" cy="95" r="2" fill="#F2C166" fill-opacity="0.6" />
-        <circle cx="620" cy="70" r="1.5" fill="#7BB6FF" fill-opacity="0.5" />
-        <circle cx="1310" cy="88" r="2" fill="#FFFFFF" fill-opacity="0.45" />
-        <circle cx="1790" cy="210" r="2" fill="#7BB6FF" fill-opacity="0.6" />
-        <circle cx="88" cy="690" r="1.8" fill="#7BB6FF" fill-opacity="0.5" />
-        <circle cx="1845" cy="720" r="2" fill="#F2C166" fill-opacity="0.55" />
-      </svg>
-
-      <!-- 1. TOP HEADER -->
-      <header class="header">
-        <div class="title-block">
-          <div class="breaking-pill">
-            <span class="pulse-dot"></span>
-            <span>BREAKING · OCT–DEC 2026 CRYPTOGRAPHY WAKE-UP CALL</span>
-          </div>
-          <h1 class="headline">
-            ECDSA Is on <span class="rose">Borrowed Time.</span>
-            AI Agents Expose It on <span class="gold">Tx #1.</span>
-          </h1>
+    <article class="sheet" id="sheet">
+      <!-- 1. CLASSIC BROADSHEET MASTHEAD -->
+      <header class="masthead">
+        <div class="mast-side">
+          <div><strong>SPECIAL EDITION</strong> · VOL. I, NO. 1</div>
+          <div>ETHGLOBAL AGENTIC MARKETS</div>
         </div>
 
-        <div class="brand-chip">
-          <svg width="44" height="44" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="32" cy="32" r="28" fill="#7BB6FF" fill-opacity="0.12" stroke="#7BB6FF" stroke-opacity="0.35" stroke-width="1.5" />
-            <ellipse cx="32" cy="32" rx="22" ry="10" transform="rotate(-28 32 32)" stroke="#F2C166" stroke-opacity="0.6" stroke-width="1.6" stroke-dasharray="4 4" />
-            <circle cx="24" cy="34" r="9.5" fill="#7BB6FF" />
-            <circle cx="24" cy="34" r="4.5" fill="#FFFFFF" />
-            <circle cx="44" cy="23" r="5.5" fill="#F2C166" />
-            <circle cx="44" cy="23" r="2.2" fill="#FFFBEB" />
+        <div class="mast-center">
+          <!-- Minimal engraved binary-star ink mark -->
+          <svg width="36" height="36" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="27" stroke="#141619" stroke-width="1.6" />
+            <ellipse cx="32" cy="32" rx="22" ry="9" transform="rotate(-28 32 32)" stroke="#8F1D1D" stroke-width="1.4" stroke-dasharray="3 3" />
+            <circle cx="24" cy="35" r="7.5" fill="#141619" />
+            <circle cx="44" cy="23" r="4.5" fill="#B7852B" />
           </svg>
-          <div class="brand-text">
-            <div class="brand-name">Zetta</div>
-            <div class="brand-sub">ETHGLOBAL AGENTIC MARKETS · DEC 2026</div>
-          </div>
+          <div class="mast-title">The Zetta Chronicle</div>
+        </div>
+
+        <div class="mast-side right">
+          <div><strong>SUNDAY, DECEMBER 6, 2026</strong></div>
+          <div>ETHEREUM SEPOLIA · POST-QUANTUM BRIEFING</div>
         </div>
       </header>
 
-      <!-- 2. CENTER EVIDENCE WALL (5 REAL HEADLINES & QUOTES) -->
-      <main class="board">
-        <!-- LEFT COLUMN: JUSTIN DRAKE HERO TWEET -->
-        <div class="col">
-          <article class="card tweet-card tilt-left">
-            <span class="pin pin-gold"></span>
+      <!-- 2. FRONT-PAGE BANNER HEADLINE -->
+      <section class="banner">
+        <h1 class="banner-headline">
+          ECDSA on <em>Borrowed Time</em> as AI &amp; Quantum Close In
+        </h1>
+        <p class="banner-deck">
+          Ethereum researchers urge immediate “bunker mode” migration to fresh, hash-hidden addresses — while autonomous AI agents sign hundreds of transactions and expose their public keys on move one.
+        </p>
+      </section>
 
-            <div class="tweet-head">
-              <div class="author-row">
-                <div class="avatar">JD</div>
-                <div>
-                  <div class="author-name">Justin Drake</div>
-                  <div class="author-handle">@drakefjustin · Ethereum Foundation</div>
-                </div>
-              </div>
-              <div class="x-badge">𝕏 · Oct 7, 2026</div>
-            </div>
+      <!-- 3. THREE-ZONE BROADSHEET BODY -->
+      <main class="columns">
+        <!-- LEFT LEAD STORY: JUSTIN DRAKE + THE DEFIANT / FORKLOG -->
+        <section class="col col-lead">
+          <div class="kicker">
+            <span>Lead Dispatch · Ethereum Foundation</span>
+            <span class="dateline">OCTOBER 7, 2026</span>
+          </div>
+          <h2 class="story-hed-lg">
+            “Begin Planning for ‘Bunker Mode’”: Justin Drake Warns AI May Break ECDSA Before Q-Day
+          </h2>
+          <div class="byline">
+            Reported by <strong>The Defiant</strong> &amp; <strong>ForkLog</strong> · On <strong>@drakefjustin</strong>’s industry-wide warning
+          </div>
 
-            <div class="tweet-body">
-              <p class="tweet-lead">
-                “IMO it is now reasonable to brace for the possibility that
-                <span class="hl-rose">ECDSA breaks before qday</span>.”
-              </p>
-              <p>
-                “Today I call upon the blockchain industry to calmly begin planning for
-                <span class="hl-gold">‘bunker mode’</span>. My personal recommendation is to set in motion
-                a controlled mass migration of assets to
-                <span class="hl-blue">fresh addresses, i.e. addresses whose pubkeys remain hidden behind a hash</span>.”
-              </p>
-            </div>
-
-            <div class="sticky-note">
-              ★ That’s literally what Zetta automates on EVERY tx!
-            </div>
-
-            <div class="tweet-foot">
-              <span>Warned AI-assisted math could crack exposed pubkeys “in months, not years”</span>
-              <span style="color: var(--gold-soft); font-weight: 700; white-space: nowrap;">VERIFIED POST</span>
-            </div>
-          </article>
-        </div>
-
-        <!-- MIDDLE COLUMN: DEC 2026 NSA/BIG-TECH ALERT + OCT 2026 PRESS HEADLINE -->
-        <div class="col">
-          <article class="card wire-card tilt-right">
-            <span class="pin pin-rose"></span>
-            <div class="card-meta">
-              <span class="tag-rose">🚨 JOINT SECURITY ALERT</span>
-              <span class="date-label">DEC 2, 2026 · 4 DAYS AGO</span>
-            </div>
-            <h2 class="clip-headline">
-              AI Cryptanalysis Disclosures Trigger Urgent NSA, CISA &amp; Big-Tech Post-Quantum Push
-            </h2>
-            <p class="clip-body">
-              After frontier AI labs disclosed new cryptanalysis findings to the U.S. government,
-              the NSA warned adversaries are <strong style="color:#fff;">already harvesting now to decrypt later</strong>—and
-              an unprecedented late-night coalition urged immediate migration to post-quantum security.
+          <div class="lead-prose-grid">
+            <p class="body-copy dropcap">
+              The blockchain industry was jolted in October when Ethereum Foundation researcher Justin Drake warned that advances in AI-accelerated mathematics could threaten ECDSA far sooner than hardware quantum roadmaps—potentially <strong>“in months, not years.”</strong>
             </p>
-            <div class="logos-strip">
-              <span class="logo-pill">NSA</span>
-              <span class="logo-pill">CISA</span>
-              <span class="logo-pill">Anthropic</span>
-              <span class="logo-pill">Google</span>
-              <span class="logo-pill">OpenAI</span>
-              <span class="logo-pill">Apple</span>
-              <span class="logo-pill">Microsoft</span>
-              <span class="logo-pill">Cloudflare</span>
-            </div>
-          </article>
-
-          <article class="card press-card tilt-left-sm">
-            <span class="pin pin-gold"></span>
-            <div class="card-meta">
-              <span class="tag-gold">📰 THE DEFIANT · FORKLOG</span>
-              <span class="date-label">OCT 7, 2026</span>
-            </div>
-            <h2 class="clip-headline">
-              “Justin Drake Urges ‘Bunker Mode’ Migration to Fresh Crypto Addresses”
-            </h2>
-            <p class="clip-body">
-              <strong style="color: var(--gold-soft);">ForkLog:</strong> “Justin Drake says AI could break ECDSA before quantum computers”—meaning any reused wallet address with an exposed public key is a sitting target.
+            <p class="body-copy">
+              <strong>The Defiant</strong> headlined his appeal: <em>“Justin Drake Urges ‘Bunker Mode’ Migration to Fresh Crypto Addresses.”</em> <strong>ForkLog</strong> echoed the core risk: once a wallet signs even a single transaction, its elliptic-curve public key is permanently exposed on-chain.
             </p>
-          </article>
-        </div>
+          </div>
 
-        <!-- RIGHT COLUMN: GOOGLE QUANTUM AI 20X DROP + VITALIK ETHRESEARCH -->
-        <div class="col">
-          <article class="card paper-card tilt-left-sm">
-            <span class="pin pin-blue"></span>
-            <div class="card-meta">
-              <span class="tag-blue">📄 GOOGLE QUANTUM AI · arXiv</span>
-              <span class="date-label">MAY 2025</span>
+          <blockquote class="pullquote">
+            <p class="pullquote-mark">
+              “IMO it is now reasonable to brace for the possibility that ECDSA breaks before qday. Today I call upon the blockchain industry to calmly begin planning for <u>‘bunker mode’</u>. My personal recommendation is to set in motion a controlled mass migration of assets to <u>fresh addresses, i.e. addresses whose pubkeys remain hidden behind a hash</u>.”
+            </p>
+            <footer class="pullquote-attr">
+              <span>— Justin Drake (@drakefjustin), Oct. 7, 2026</span>
+              <span class="annot">The exact workflow Zetta automates on every tx.</span>
+            </footer>
+          </blockquote>
+        </section>
+
+        <!-- MIDDLE COLUMN: DEC 2 NSA/BIG-TECH ALERT + VITALIK ETHRESEARCH -->
+        <section class="col col-mid">
+          <div>
+            <div class="kicker">
+              <span>Washington Wire · Joint Advisory</span>
+              <span class="dateline">DEC. 2, 2026</span>
             </div>
-            <h2 class="clip-headline">
-              “How to factor 2048-bit RSA with less than a million noisy qubits”
-            </h2>
-            <div class="stat-row">
-              <div class="big-stat">20×</div>
-              <div class="stat-desc">
-                <strong style="color:#fff;">Craig Gidney</strong> slashed the required qubits from 20M → &lt;1M—while DeepMind’s
-                <strong style="color: var(--blue-soft);">AlphaQubit</strong> uses AI to accelerate quantum error correction.
+            <h3 class="story-hed">
+              AI Cryptanalysis Disclosures Spark Urgent NSA &amp; Big-Tech Post-Quantum Push
+            </h3>
+            <p class="body-copy">
+              Four days ago, after frontier AI labs disclosed new cryptanalysis findings to the U.S. government, the <strong>NSA</strong> and <strong>CISA</strong> issued accelerated migration guidance—warning that adversaries are already <strong>“harvesting now to decrypt later.”</strong> In a rare late-night joint statement, major tech and AI leaders urged immediate transition to post-quantum defenses.
+            </p>
+            <div class="signatories">
+              COORDINATED STATEMENT: NSA · CISA · ANTHROPIC · GOOGLE · OPENAI · APPLE · MICROSOFT · CLOUDFLARE
+            </div>
+          </div>
+
+          <div class="story-divider"></div>
+
+          <div>
+            <div class="kicker">
+              <span>Protocol Mechanics · ethresear.ch</span>
+              <span class="dateline">NONCE == 0 RULE</span>
+            </div>
+            <blockquote class="vitalik-quote">
+              “If a user has <strong>not made any transactions</strong> with their account, only the address is publicly visible and they are already safe. But if a user has made <strong>even one transaction</strong>, the signature reveals the public key…”
+            </blockquote>
+            <div class="vitalik-credit">
+              — Vitalik Buterin · Hashes remain safe; exposed ECDSA pubkeys do not.
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: GOOGLE QUANTUM AI 20X + THE AGENTIC PARADOX -->
+        <section class="col col-right">
+          <div>
+            <div class="kicker">
+              <span>Research Brief · Google Quantum AI</span>
+              <span class="dateline">ARXIV · MAY 2025</span>
+            </div>
+            <h3 class="story-hed">
+              “How to Factor 2048-Bit RSA With Less Than a Million Noisy Qubits”
+            </h3>
+            <p class="body-copy">
+              Researcher <strong>Craig Gidney</strong> dramatically compressed the physical resources needed to break public-key cryptography—while Google DeepMind’s <strong>AlphaQubit</strong> applies neural decoders to speed up fault-tolerant quantum error correction.
+            </p>
+            <div class="editorial-stat">
+              <div class="stat-num">20×</div>
+              <div class="stat-caption">
+                <strong>Qubit estimate reduction</strong> since 2019 (from 20M down to &lt;1M noisy physical qubits).
               </div>
             </div>
-          </article>
+          </div>
 
-          <article class="card vitalik-card tilt-right-sm">
-            <span class="pin pin-blue"></span>
-            <div class="card-meta">
-              <span class="tag-blue">💬 VITALIK BUTERIN</span>
-              <span class="date-label">ethresear.ch</span>
-            </div>
-            <p class="quote-text">
-              “If a user has <span class="hl-blue">not made any transactions</span> with their account,
-              only the address is publicly visible and they are <strong style="color:#fff;">already safe</strong>.
-              But if a user has made <span class="hl-rose">even one transaction</span>,
-              the signature reveals the public key…”
+          <div class="story-divider"></div>
+
+          <aside class="editorial-box">
+            <div class="editorial-box-title">Why Agentic Markets Are Ground Zero</div>
+            <p class="body-copy" style="font-size: 18.5px; line-height: 1.46;">
+              A human user signs a few transactions a month. An <strong>autonomous DeFi agent</strong> signs hundreds of Uniswap swaps, LP rebalances, and A2A payments—exposing its ECDSA public key on transaction one while custodying active treasury capital.
             </p>
-            <div class="tweet-foot" style="padding-top: 10px;">
-              <span>Hashes stay safe · Exposed ECDSA pubkeys don’t</span>
-              <span style="color: var(--blue-soft); font-weight: 700; white-space: nowrap;">NONCE == 0 RULE</span>
-            </div>
-          </article>
-        </div>
+          </aside>
+        </section>
       </main>
 
-      <!-- 3. BOTTOM PUNCHLINE & LAUNCH DEMO BAR -->
-      <footer class="footer-banner">
-        <div class="agent-twist">
-          <div class="twist-eyebrow">⚡ Why Agentic Markets Are Ground Zero</div>
-          <div class="twist-text">
-            Humans send a few txs/month. Autonomous trading agents sign
-            <strong>hundreds of swaps, LP rebalances &amp; payments</strong>—exposing their ECDSA key instantly while holding treasury funds.
+      <!-- 4. REFINED DARK-INK COLOPHON: ENTER ZETTA -->
+      <footer class="colophon">
+        <div class="colo-brand">
+          <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="27" stroke="#E5C17B" stroke-opacity="0.55" stroke-width="1.4" />
+            <ellipse cx="32" cy="32" rx="22" ry="9" transform="rotate(-28 32 32)" stroke="#E5C17B" stroke-opacity="0.65" stroke-width="1.3" stroke-dasharray="3 3" />
+            <circle cx="24" cy="35" r="7.5" fill="#7BB6FF" />
+            <circle cx="24" cy="35" r="3" fill="#FFFFFF" />
+            <circle cx="44" cy="23" r="4.5" fill="#E5C17B" />
+          </svg>
+          <div>
+            <div class="colo-name">ZETTA</div>
+            <div class="colo-sub">Automated “Bunker Mode”</div>
           </div>
         </div>
 
-        <div class="zetta-solution">
-          <div class="solution-title">
-            Enter <span>Zetta</span> — Automated Post-Quantum “Bunker Mode” on Every Tx
+        <div class="colo-specs">
+          <div class="spec-item">
+            <div class="spec-k">01 · Fixed Identity</div>
+            <div class="spec-v">One permanent ENSv2 name (<em>*.zetta.eth</em>) while vaults rotate invisibly beneath.</div>
           </div>
-          <div class="pillars">
-            <span class="pillar"><em>ENSv2</em> Fixed Identity (<em>*.zetta.eth</em>)</span>
-            <span class="pillar"><b>EIP-7702</b> 1-Tx Burn &amp; Rotate (<b>0 wei</b> left)</span>
-            <span class="pillar"><em>Uniswap V3</em> + Universal AI Agent (<em>Alcor</em>)</span>
+          <div class="spec-item">
+            <div class="spec-k">02 · 1-Tx EIP-7702 Sweep</div>
+            <div class="spec-v">Executes action, sweeps coins/LP NFTs/ETH &amp; burns old key to <strong>0 wei</strong>.</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-k">03 · Agentic Native</div>
+            <div class="spec-v">Uniswap V3, A2A discovery &amp; Alcor universal verified EVM execution.</div>
           </div>
         </div>
 
-        <div class="demo-cta">
-          <a class="demo-btn" href="https://zetta-n5ox.onrender.com" target="_blank" rel="noreferrer">
-            <span>▶ Launch Live Demo</span>
+        <div class="demo-action">
+          <a class="demo-link" href="https://zetta-n5ox.onrender.com" target="_blank" rel="noreferrer">
+            <span>Enter Live Demo →</span>
           </a>
-          <div class="demo-url">zetta-n5ox.onrender.com · Sepolia Live</div>
+          <div class="demo-caption">zetta-n5ox.onrender.com · Sepolia</div>
         </div>
       </footer>
-    </section>
+    </article>
   </div>
 
   <script>
-    // Responsively scale the exact 1920x1080 16:9 canvas to fit ANY screen or projector cleanly
-    function fitSlide() {
-      const slide = document.getElementById("slide");
+    function fitSheet() {
+      const sheet = document.getElementById("sheet");
       const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-      slide.style.transform = `scale(${scale})`;
+      sheet.style.transform = `scale(${scale})`;
     }
-    window.addEventListener("resize", fitSlide);
-    fitSlide();
+    window.addEventListener("resize", fitSheet);
+    fitSheet();
   </script>
 </body>
 </html>
