@@ -54,12 +54,12 @@ export async function POST(req: Request) {
         yParity: payload.authorization.yParity,
       };
 
-      // Generous gas budget: Sepolia V3 pools can cross multiple ticks & unused gas is refunded
+      // Generous gas budget: Sepolia V3 pools can cross many ticks during swaps/zaps (unused gas is refunded)
       const gasBudget =
         planStruct.calls.length >= 4
-          ? 3_500_000n
+          ? 6_000_000n
           : planStruct.calls.length >= 2 || planStruct.nftIds.length > 0
-            ? 2_200_000n
+            ? 3_000_000n
             : 1_500_000n;
 
       const fees = await getFastSepoliaFees(publicClient);
