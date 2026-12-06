@@ -168,9 +168,18 @@ export function SendModal({
 
           {/* Recipient (0x or ENS!) */}
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">
-              Recipient (Address or ENS Name)
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-slate-400">
+                Recipient (Address or ENS Name)
+              </label>
+              <button
+                type="button"
+                onClick={() => setRecipientInput("zetta.eth")}
+                className="text-[11px] font-mono text-sky-400 hover:text-sky-300 px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/20 transition"
+              >
+                Use zetta.eth
+              </button>
+            </div>
             <input
               type="text"
               value={recipientInput}
