@@ -132,7 +132,7 @@ export function BinaryStarDiagram({
 
         {/* Atomic EIP-7702 transfer arrow from Active -> Next */}
         <path
-          d="M 132 104 Q 280 34 428 104"
+          d="M 132 104 Q 280 42 428 104"
           stroke="#7BB6FF"
           strokeOpacity="0.55"
           strokeWidth="1.6"
@@ -141,10 +141,11 @@ export function BinaryStarDiagram({
         />
         <text
           x="280"
-          y="58"
+          y="26"
           textAnchor="middle"
-          fill="#A3B0C6"
-          fontSize="11"
+          fill="#CBD5E1"
+          fontSize="11.5"
+          fontWeight="500"
           fontFamily="var(--font-sans), sans-serif"
         >
           1-Tx EIP-7702 Atomic Sweep on Every Transaction

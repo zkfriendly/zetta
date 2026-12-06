@@ -1,12 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { isAddress, type Address } from "viem";
+import { formatEther, formatUnits, isAddress, parseEther, parseUnits, type Address } from "viem";
 import {
+  Activity,
   ArrowUpRight,
-  Bot,
   Check,
-  ChevronRight,
   Coins,
   Copy,
   Download,
@@ -24,7 +23,17 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { ETHERSCAN_SEPOLIA, UNISWAP_SEPOLIA, type TokenConfig } from "@/lib/config";
+import {
+  DEFAULT_AGENT_POLICY,
+  type AgentActionPlan,
+  type AgentPolicy,
+} from "@/lib/agentCore";
+import {
+  ETHERSCAN_SEPOLIA,
+  FAMOUS_UNISWAP_TOKENS,
+  UNISWAP_SEPOLIA,
+  type TokenConfig,
+} from "@/lib/config";
 import {
   discoverCoins,
   discoverUniswapPositions,
@@ -33,7 +42,7 @@ import {
   type DiscoveredCoin,
   type DiscoveredUniswapPosition,
 } from "@/lib/discovery";
-import { signAtomicBurnAndRotate } from "@/lib/eip7702";
+import { signAtomicBurnAndRotate, signRescueSweep } from "@/lib/eip7702";
 import { formatFullEnsName, resolveEnsViaUniversalResolver } from "@/lib/ens";
 import {
   createSepoliaClient,
@@ -41,8 +50,17 @@ import {
   inspectVaultChain,
   type VaultSecurityProof,
 } from "@/lib/hdWallet";
-import { type EvmCall } from "@/lib/uniswap";
-import { AgentCompanionPanel } from "./AgentCompanionPanel";
+import {
+  buildSendCalls,
+  buildUniswapSwapCalls,
+  buildUniswapZapMintPositionCalls,
+  type EvmCall,
+} from "@/lib/uniswap";
+import {
+  AgentCompanionPanel,
+  type AgentFeedEntry,
+  type DcaAgentState,
+} from "./AgentCompanionPanel";
 import { ZettaMark } from "./BinaryStarDiagram";
 import { MintPositionModal } from "./MintPositionModal";
 import { type RotationAuditEntry, type WalletSession } from "./OnboardingFlow";
@@ -50,11 +68,16 @@ import { QuantumXRayPanel } from "./QuantumXRayPanel";
 import { ReceiveModal } from "./ReceiveModal";
 import { SendModal } from "./SendModal";
 import { SwapModal } from "./SwapModal";
+import { ZettaPetAgent, type PetMood } from "./ZettaPetAgent";
 
 interface WalletDashboardProps {
   session: WalletSession;
   onUpdateSession: (next: WalletSession) => void;
   onSignOut: () => void;
+}
+
+function nowTime() {
+  return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
 export function WalletDashboard({
@@ -73,13 +96,13 @@ export function WalletDashboard({
   const [refreshing, setRefreshing] = useState(false);
   const [rotatingNow, setRotatingNow] = useState(false);
 
-  // Clean 3-section top navigation so every view has generous breathing room
-  const [mainView, setMainView] = useState<"wallet" | "agent" | "shield">("wallet");
+  // Two clean top-level tabs: Wallet (with Quantum Shield Sidebar!) & Active Agents Monitor
+  const [mainView, setMainView] = useState<"wallet" | "agents">("wallet");
   const [portfolioTab, setPortfolioTab] = useState<"coins" | "positions">("coins");
   const [showZeroBalances, setShowZeroBalances] = useState(false);
   const [showSeedModal, setShowSeedModal] = useState(false);
-
   const [modal, setModal] = useState<"send" | "receive" | "swap" | "mint" | null>(null);
+
   const [copiedEns, setCopiedEns] = useState(false);
   const [customTokenInput, setCustomTokenInput] = useState("");
   const [addingToken, setAddingToken] = useState(false);
@@ -90,7 +113,42 @@ export function WalletDashboard({
     txHash?: string;
     type: "success" | "error";
   } | null>(null);
+
+  // Alcor Pet & Autonomous Agent Fleet State (runs continuously across all views!)
+  const [petOpen, setPetOpen] = useState(false);
+  const [petMood, setPetMood] = useState<PetMood>("idle");
+  const [petBubble, setPetBubble] = useState<string | null>(
+    "Hi! I'm Alcor — click me for AI swaps, ENSv2 lookups, or agent monitoring ✨"
+  );
+  const [policy, setPolicy] = useState<AgentPolicy>(DEFAULT_AGENT_POLICY);
+  const [rescuesCompleted, setRescuesCompleted] = useState(0);
+  const [rescuingIndex, setRescuingIndex] = useState<number | null>(null);
+  const [simulatingMistake, setSimulatingMistake] = useState(false);
+  const [dcaState, setDcaState] = useState<DcaAgentState>({
+    enabled: false,
+    targetSymbol: "UNI",
+    ethPerTrade: "0.003",
+    intervalSeconds: 45,
+    countdownSeconds: 45,
+    runsCompleted: 0,
+    maxRuns: 3,
+    runningNow: false,
+  });
+  const [feed, setFeed] = useState<AgentFeedEntry[]>([
+    {
+      id: "boot",
+      timestamp: nowTime(),
+      level: "info",
+      agentName: "Alcor",
+      title: "Autonomous Fleet Online",
+      detail: "Quantum Rescue Sentinel & Uniswap LP Watchdog are actively protecting your vaults.",
+    },
+  ]);
+
   const minBlockRef = useRef<bigint>(0n);
+  const rescuedTrackerRef = useRef<Set<string>>(new Set());
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
 
   const fullEnsName = useMemo(
     () => (session.ensLabel ? formatFullEnsName(session.ensLabel) : ""),
@@ -106,6 +164,28 @@ export function WalletDashboard({
     () => deriveVaultAddress(session.mnemonic, session.vaultIndex + 1),
     [session.mnemonic, session.vaultIndex]
   );
+
+  const pushFeed = useCallback((entry: Omit<AgentFeedEntry, "id" | "timestamp">) => {
+    setFeed((prev) => [
+      {
+        ...entry,
+        id: `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+        timestamp: nowTime(),
+      },
+      ...prev.slice(0, 18),
+    ]);
+  }, []);
+
+  const flashPet = useCallback((mood: PetMood, bubble: string, durationMs = 7000) => {
+    setPetMood(mood);
+    setPetBubble(bubble);
+    if (durationMs > 0) {
+      setTimeout(() => {
+        setPetMood((curr) => (curr === mood ? "idle" : curr));
+        setPetBubble((curr) => (curr === bubble ? null : curr));
+      }, durationMs);
+    }
+  }, []);
 
   const refreshState = useCallback(
     async (silent = false) => {
@@ -156,9 +236,17 @@ export function WalletDashboard({
 
   useEffect(() => {
     refreshState(false);
-    const interval = setInterval(() => refreshState(true), 20_000);
+    const interval = setInterval(() => refreshState(true), 18_000);
     return () => clearInterval(interval);
   }, [refreshState]);
+
+  // Dismiss initial welcome bubble gently after 9 seconds
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setPetBubble((b) => (b?.startsWith("Hi! I'm Alcor") ? null : b));
+    }, 9000);
+    return () => clearTimeout(t);
+  }, []);
 
   const totalUsdValue = useMemo(
     () => coins.reduce((acc, c) => acc + c.usdValue, 0),
@@ -170,78 +258,492 @@ export function WalletDashboard({
     [coins]
   );
 
-  const activeProof = vaultChain.find((v) => v.index === session.vaultIndex);
-  const exposedBurnedCount = useMemo(
-    () => vaultChain.filter((v) => v.index < session.vaultIndex && v.ethBalance > 0n).length,
+  const ethBalanceNum = useMemo(() => Number(formatEther(ethBalance)), [ethBalance]);
+
+  const exposedBurnedVaults = useMemo(
+    () => vaultChain.filter((v) => v.index < session.vaultIndex && v.ethBalance > 0n),
     [vaultChain, session.vaultIndex]
   );
 
-  const executeAtomicRotation = async (params: {
-    calls: EvmCall[];
-    actionTitle: string;
-    actionDetail: string;
-  }) => {
-    const sweepTokens = getAllSweepTokenAddresses(customTokens);
-    const uniswapPositionIds = positions.map((p) => p.tokenId);
+  const activeAgentsCount =
+    (policy.autoRescueSentinel ? 1 : 0) +
+    (policy.lpRangeWatchdog ? 1 : 0) +
+    (dcaState.enabled ? 1 : 0);
 
-    const { payload, currentVault, nextVault, nextVaultIndex } = await signAtomicBurnAndRotate({
-      mnemonic: session.mnemonic,
-      currentVaultIndex: session.vaultIndex,
-      calls: params.calls,
-      sweepTokens,
-      uniswapPositionIds,
-      ensLabel: session.ensLabel || undefined,
-    });
+  /**
+   * Core Atomic Burn-and-Rotate Executor (used by Wallet Modals, Alcor Pet & Autonomous DCA Bot)
+   */
+  const executeAtomicRotation = useCallback(
+    async (params: { calls: EvmCall[]; actionTitle: string; actionDetail: string }) => {
+      const curSession = sessionRef.current;
+      const sweepTokens = getAllSweepTokenAddresses(customTokens);
+      const uniswapPositionIds = positions.map((p) => p.tokenId);
 
-    const res = await fetch("/api/relay", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+      const { payload, currentVault, nextVault, nextVaultIndex } = await signAtomicBurnAndRotate({
+        mnemonic: curSession.mnemonic,
+        currentVaultIndex: curSession.vaultIndex,
+        calls: params.calls,
+        sweepTokens,
+        uniswapPositionIds,
+        ensLabel: curSession.ensLabel || undefined,
+      });
 
-    const data = (await res.json()) as {
-      txHash?: string;
-      blockNumber?: string;
-      gasUsed?: string;
-      error?: string;
-    };
+      const res = await fetch("/api/relay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
 
-    if (!res.ok || !data.txHash) {
-      throw new Error(data.error || "Atomic EIP-7702 rotation failed");
+      const data = (await res.json()) as {
+        txHash?: string;
+        blockNumber?: string;
+        gasUsed?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !data.txHash) {
+        throw new Error(data.error || "Atomic EIP-7702 rotation failed");
+      }
+
+      if (data.blockNumber) {
+        minBlockRef.current = BigInt(data.blockNumber);
+      }
+
+      const newLog: RotationAuditEntry = {
+        id: data.txHash,
+        timestamp: Date.now(),
+        actionTitle: params.actionTitle,
+        actionDetail: params.actionDetail,
+        fromIndex: curSession.vaultIndex,
+        toIndex: nextVaultIndex,
+        burnedAddress: currentVault,
+        nextAddress: nextVault,
+        txHash: data.txHash,
+        gasUsed: data.gasUsed,
+      };
+
+      onUpdateSession({
+        ...curSession,
+        vaultIndex: nextVaultIndex,
+        rotationLogs: [newLog, ...curSession.rotationLogs],
+      });
+
+      setToast({
+        type: "success",
+        title: `${params.actionTitle} Confirmed`,
+        detail: `Silently rotated Vault #${curSession.vaultIndex} → Vault #${nextVaultIndex} (0 wei left on burned key)`,
+        txHash: data.txHash,
+      });
+
+      flashPet("happy", `✨ Rotated safely to Vault #${nextVaultIndex}! (0 wei left on old key)`);
+
+      setTimeout(() => refreshState(true), 2500);
+      setTimeout(() => refreshState(true), 6000);
+      return data.txHash;
+    },
+    [customTokens, flashPet, onUpdateSession, positions, refreshState]
+  );
+
+  /**
+   * Autonomous Quantum Rescue Sweep (Rescues stranded funds off burned Vault #k -> Active Vault #N)
+   */
+  const runRescueSweep = useCallback(
+    async (exposedVault: VaultSecurityProof, autoTriggered: boolean) => {
+      if (rescuingIndex !== null) return;
+      const curIndex = sessionRef.current.vaultIndex;
+      const amtEth = formatEther(exposedVault.ethBalance);
+      setRescuingIndex(exposedVault.index);
+      flashPet(
+        "alert",
+        `⚠️ Stranded ${Number(amtEth).toFixed(4)} ETH on burned Vault #${exposedVault.index}! Rescuing to Vault #${curIndex}…`,
+        0
+      );
+
+      pushFeed({
+        level: "alert",
+        agentName: "Rescue Sentinel",
+        title: autoTriggered
+          ? `Exposed funds detected on Vault #${exposedVault.index}`
+          : `Manual rescue on Vault #${exposedVault.index}`,
+        detail: `Sweeping ${Number(amtEth).toFixed(5)} ETH from exposed address ${exposedVault.address.slice(0, 8)}… into hidden Vault #${curIndex}.`,
+      });
+
+      try {
+        const { payload } = await signRescueSweep({
+          mnemonic: sessionRef.current.mnemonic,
+          exposedVaultIndex: exposedVault.index,
+          activeVaultIndex: curIndex,
+          sweepTokens: getAllSweepTokenAddresses(customTokens),
+        });
+        const res = await fetch("/api/relay", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json()) as { txHash?: string; error?: string };
+        if (!res.ok || !data.txHash) throw new Error(data.error || "Rescue relay failed");
+
+        setRescuesCompleted((n) => n + 1);
+        pushFeed({
+          level: "success",
+          agentName: "Rescue Sentinel",
+          title: `Rescued Vault #${exposedVault.index} → Vault #${curIndex}`,
+          detail: `Swept ${Number(amtEth).toFixed(5)} ETH back to safety. Vault #${exposedVault.index} is 0.000000 ETH again.`,
+          txHash: data.txHash,
+        });
+        flashPet("happy", `🛡️ Rescued ${Number(amtEth).toFixed(4)} ETH off Vault #${exposedVault.index}!`);
+        await refreshState(false);
+        setTimeout(() => refreshState(true), 3000);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Rescue failed";
+        pushFeed({
+          level: "alert",
+          agentName: "Rescue Sentinel",
+          title: `Rescue failed on Vault #${exposedVault.index}`,
+          detail: msg,
+        });
+        flashPet("idle", `Rescue paused: ${msg}`);
+      } finally {
+        setRescuingIndex(null);
+      }
+    },
+    [customTokens, flashPet, pushFeed, refreshState, rescuingIndex]
+  );
+
+  // Live background Auto-Rescue Sentinel loop
+  useEffect(() => {
+    if (!policy.autoRescueSentinel || rescuingIndex !== null || exposedBurnedVaults.length === 0) {
+      return;
+    }
+    const target = exposedBurnedVaults[0];
+    const dedupeKey = `${target.index}:${target.ethBalance.toString()}:${session.vaultIndex}`;
+    if (rescuedTrackerRef.current.has(dedupeKey)) return;
+    rescuedTrackerRef.current.add(dedupeKey);
+
+    const timer = setTimeout(() => {
+      runRescueSweep(target, true);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [exposedBurnedVaults, policy.autoRescueSentinel, rescuingIndex, runRescueSweep, session.vaultIndex]);
+
+  /**
+   * Autonomous Uniswap V3 Micro-DCA Agent Execution Step
+   */
+  const runDcaStep = useCallback(async () => {
+    if (dcaState.runningNow) return;
+    const targetToken = FAMOUS_UNISWAP_TOKENS.find((t) => t.symbol === dcaState.targetSymbol);
+    const ethToken = FAMOUS_UNISWAP_TOKENS[0];
+    if (!targetToken) return;
+
+    const amountIn = parseEther(dcaState.ethPerTrade);
+    if (amountIn > ethBalance) {
+      setDcaState((d) => ({ ...d, enabled: false }));
+      pushFeed({
+        level: "alert",
+        agentName: "DCA Bot",
+        title: "Paused: Insufficient ETH balance",
+        detail: `Needed ${dcaState.ethPerTrade} ETH for next autonomous swap.`,
+      });
+      return;
     }
 
-    if (data.blockNumber) {
-      minBlockRef.current = BigInt(data.blockNumber);
+    setDcaState((d) => ({ ...d, runningNow: true }));
+    flashPet("thinking", `⚡ DCA Bot buying ${dcaState.ethPerTrade} ETH → ${dcaState.targetSymbol} on Uniswap…`, 0);
+
+    try {
+      const curVault = deriveVaultAddress(sessionRef.current.mnemonic, sessionRef.current.vaultIndex);
+      const nextVault = deriveVaultAddress(
+        sessionRef.current.mnemonic,
+        sessionRef.current.vaultIndex + 1
+      );
+
+      const quoteRes = await fetch("/api/uniswap/quote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tokenIn: ethToken.address,
+          tokenOut: targetToken.address,
+          amountIn: amountIn.toString(),
+          swapper: curVault,
+        }),
+      });
+      const qData = (await quoteRes.json()) as { amountOut?: string; fee?: number; source?: string; error?: string };
+      if (!quoteRes.ok || !qData.amountOut) throw new Error(qData.error || "Uniswap quote unavailable");
+
+      const expectedOut = BigInt(qData.amountOut);
+      const calls = buildUniswapSwapCalls({
+        tokenIn: ethToken,
+        tokenOut: targetToken,
+        amountIn,
+        amountOutMinimum: (expectedOut * 92n) / 100n,
+        fee: qData.fee ?? 3000,
+        nextVault,
+      });
+
+      const outFmt = Number(formatUnits(expectedOut, targetToken.decimals)).toPrecision(4);
+      const txHash = await executeAtomicRotation({
+        calls,
+        actionTitle: `Auto-DCA: ${dcaState.ethPerTrade} ETH → ${targetToken.symbol}`,
+        actionDetail: `Autonomous Uniswap V3 buy (~${outFmt} ${targetToken.symbol}) + atomic rotation`,
+      });
+
+      pushFeed({
+        level: "success",
+        agentName: "DCA Bot",
+        title: `Autonomous Buy: ${dcaState.ethPerTrade} ETH → ${outFmt} ${targetToken.symbol}`,
+        detail: `Routed via ${qData.source} and rotated shield automatically to fresh Vault #${sessionRef.current.vaultIndex}.`,
+        txHash,
+      });
+
+      setDcaState((d) => {
+        const nextRuns = d.runsCompleted + 1;
+        return {
+          ...d,
+          runningNow: false,
+          runsCompleted: nextRuns,
+          countdownSeconds: d.intervalSeconds,
+          enabled: nextRuns >= d.maxRuns ? false : d.enabled,
+        };
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "DCA trade failed";
+      pushFeed({ level: "alert", agentName: "DCA Bot", title: "Autonomous Buy Halted", detail: msg });
+      setDcaState((d) => ({ ...d, runningNow: false, enabled: false }));
+      flashPet("idle", `DCA Bot paused: ${msg}`);
     }
+  }, [dcaState.ethPerTrade, dcaState.runningNow, dcaState.targetSymbol, ethBalance, executeAtomicRotation, flashPet, pushFeed]);
 
-    const newLog: RotationAuditEntry = {
-      id: data.txHash,
-      timestamp: Date.now(),
-      actionTitle: params.actionTitle,
-      actionDetail: params.actionDetail,
-      fromIndex: session.vaultIndex,
-      toIndex: nextVaultIndex,
-      burnedAddress: currentVault,
-      nextAddress: nextVault,
-      txHash: data.txHash,
-      gasUsed: data.gasUsed,
-    };
+  // Countdown tick for Autonomous Micro-DCA Agent when enabled
+  useEffect(() => {
+    if (!dcaState.enabled || dcaState.runningNow) return;
+    const timer = setInterval(() => {
+      setDcaState((d) => {
+        if (!d.enabled || d.runningNow) return d;
+        if (d.countdownSeconds <= 1) {
+          return { ...d, countdownSeconds: 0 };
+        }
+        return { ...d, countdownSeconds: d.countdownSeconds - 1 };
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [dcaState.enabled, dcaState.runningNow]);
 
-    onUpdateSession({
-      ...session,
-      vaultIndex: nextVaultIndex,
-      rotationLogs: [newLog, ...session.rotationLogs],
+  useEffect(() => {
+    if (dcaState.enabled && !dcaState.runningNow && dcaState.countdownSeconds === 0) {
+      runDcaStep();
+    }
+  }, [dcaState.countdownSeconds, dcaState.enabled, dcaState.runningNow, runDcaStep]);
+
+  /**
+   * Executes a guardrail-approved plan coming from Alcor Pet Chat!
+   */
+  const executeAgentPlan = useCallback(
+    async (plan: AgentActionPlan) => {
+      const act = plan.action;
+      if (act.kind === "audit_and_rescue") {
+        pushFeed({
+          level: exposedBurnedVaults.length > 0 ? "alert" : "success",
+          agentName: "Alcor",
+          title: "Quantum Posture Audit Complete",
+          detail: `Active Vault #${session.vaultIndex} is shielded (nonce 0). Stranded burned vaults: ${exposedBurnedVaults.length}.`,
+        });
+        if (exposedBurnedVaults.length > 0) {
+          await runRescueSweep(exposedBurnedVaults[0], false);
+        }
+        return;
+      }
+
+      if (act.kind === "rotate_shield") {
+        const txHash = await executeAtomicRotation({
+          calls: [],
+          actionTitle: "Alcor: Shield Rotation",
+          actionDetail: `Rotated ${fullEnsName} to fresh hidden Vault #${session.vaultIndex + 1}`,
+        });
+        pushFeed({
+          level: "success",
+          agentName: "Alcor",
+          title: "Executed Shield Rotation",
+          detail: `Swept full portfolio to Vault #${session.vaultIndex + 1}.`,
+          txHash,
+        });
+        return;
+      }
+
+      if (act.kind === "send") {
+        const tokenCoin =
+          coins.find((c) => c.token.symbol.toUpperCase() === act.tokenSymbol.toUpperCase()) ?? coins[0];
+        let dest: Address | null = isAddress(act.recipient) ? (act.recipient as Address) : null;
+        if (!dest && act.recipient.includes(".")) {
+          const r = await resolveEnsViaUniversalResolver(act.recipient);
+          dest = r.address;
+        }
+        if (!dest) throw new Error(`Could not resolve ${act.recipient} on Sepolia ENSv2.`);
+
+        const calls = buildSendCalls({
+          token: tokenCoin.token,
+          recipient: dest,
+          amount: parseUnits(act.amount, tokenCoin.token.decimals),
+        });
+        const txHash = await executeAtomicRotation({
+          calls,
+          actionTitle: `Alcor Paid ${act.amount} ${tokenCoin.token.symbol} → ${act.recipient}`,
+          actionDetail: `Resolved via ENSv2 & rotated ${fullEnsName} to Vault #${session.vaultIndex + 1}`,
+        });
+        pushFeed({
+          level: "success",
+          agentName: "Alcor",
+          title: `Paid ${act.amount} ${tokenCoin.token.symbol} to ${act.recipient}`,
+          detail: `Atomic EIP-7702 send + shield rotation confirmed.`,
+          txHash,
+        });
+        return;
+      }
+
+      if (act.kind === "swap") {
+        const tIn =
+          coins.find((c) => c.token.symbol.toUpperCase() === act.tokenInSymbol.toUpperCase()) ?? coins[0];
+        const tOut = coins.find(
+          (c) => c.token.symbol.toUpperCase() === act.tokenOutSymbol.toUpperCase()
+        );
+        if (!tIn || !tOut) throw new Error("Unsupported swap token.");
+        const amtIn = parseUnits(act.amountIn, tIn.token.decimals);
+        const qRes = await fetch("/api/uniswap/quote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tokenIn: tIn.token.address,
+            tokenOut: tOut.token.address,
+            amountIn: amtIn.toString(),
+            swapper: activeVaultAddress,
+          }),
+        });
+        const qData = (await qRes.json()) as { amountOut?: string; fee?: number; source?: string; error?: string };
+        if (!qRes.ok || !qData.amountOut) throw new Error(qData.error || "No Uniswap quote available.");
+        const expectedOut = BigInt(qData.amountOut);
+        const calls = buildUniswapSwapCalls({
+          tokenIn: tIn.token,
+          tokenOut: tOut.token,
+          amountIn: amtIn,
+          amountOutMinimum: (expectedOut * 92n) / 100n,
+          fee: qData.fee ?? 3000,
+          nextVault: nextVaultAddress,
+        });
+        const outFmt = Number(formatUnits(expectedOut, tOut.token.decimals)).toPrecision(4);
+        const txHash = await executeAtomicRotation({
+          calls,
+          actionTitle: `Alcor Swapped ${act.amountIn} ${tIn.token.symbol} → ${tOut.token.symbol}`,
+          actionDetail: `~${outFmt} ${tOut.token.symbol} via ${qData.source} into hidden Vault #${session.vaultIndex + 1}`,
+        });
+        pushFeed({
+          level: "success",
+          agentName: "Alcor",
+          title: `Swapped ${act.amountIn} ${tIn.token.symbol} → ${outFmt} ${tOut.token.symbol}`,
+          detail: `Routed via ${qData.source} & rotated to Vault #${session.vaultIndex + 1}.`,
+          txHash,
+        });
+        return;
+      }
+
+      if (act.kind === "mint_lp") {
+        const pairToken = FAMOUS_UNISWAP_TOKENS.find((t) => t.symbol === act.pairSymbol);
+        if (!pairToken) throw new Error(`Unsupported LP pair ${act.pairSymbol}`);
+        const { calls, tickLower, tickUpper } = await buildUniswapZapMintPositionCalls({
+          pairToken,
+          fee: act.fee,
+          ethAmountTotal: parseEther(act.ethAmount),
+          currentVault: activeVaultAddress,
+          nextVault: nextVaultAddress,
+        });
+        const txHash = await executeAtomicRotation({
+          calls,
+          actionTitle: `Alcor Minted WETH/${act.pairSymbol} LP NFT`,
+          actionDetail: `Zapped ${act.ethAmount} ETH into range [${tickLower}, ${tickUpper}] into Vault #${session.vaultIndex + 1}`,
+        });
+        pushFeed({
+          level: "success",
+          agentName: "Alcor",
+          title: `Minted WETH/${act.pairSymbol} Uniswap V3 LP`,
+          detail: `Active tick range [${tickLower}, ${tickUpper}] minted in Vault #${session.vaultIndex + 1}.`,
+          txHash,
+        });
+      }
+    },
+    [
+      activeVaultAddress,
+      coins,
+      executeAtomicRotation,
+      exposedBurnedVaults,
+      fullEnsName,
+      nextVaultAddress,
+      pushFeed,
+      runRescueSweep,
+      session.vaultIndex,
+    ]
+  );
+
+  const handleSimulateMistake = async () => {
+    const burned0 = vaultChain.find((v) => v.index === 0);
+    if (!burned0 || session.vaultIndex === 0) return;
+    setSimulatingMistake(true);
+    flashPet("alert", "⚠️ Demo: Dropping 0.005 ETH onto burned Vault #0…", 0);
+    pushFeed({
+      level: "alert",
+      agentName: "Demo Trigger",
+      title: "Sending 0.005 ETH to burned Vault #0…",
+      detail: `Simulating a mistaken deposit to exposed address ${burned0.address.slice(0, 8)}….`,
     });
+    try {
+      const res = await fetch("/api/faucet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recipient: burned0.address, amountEth: "0.005" }),
+      });
+      const data = (await res.json()) as { txHash?: string; error?: string };
+      if (!res.ok) throw new Error(data.error || "Faucet deposit failed");
+      pushFeed({
+        level: "alert",
+        agentName: "Rescue Sentinel",
+        title: "0.005 ETH landed on EXPOSED Vault #0!",
+        detail: policy.autoRescueSentinel
+          ? "Autonomous Rescue Sentinel armed — initiating EIP-7702 rescue sweep…"
+          : "Sentinel paused — click Rescue manually.",
+        txHash: data.txHash,
+      });
+      await refreshState(false);
+      setTimeout(() => refreshState(true), 2500);
+    } catch (err) {
+      pushFeed({
+        level: "alert",
+        agentName: "Demo Trigger",
+        title: "Simulation failed",
+        detail: err instanceof Error ? err.message : "Error",
+      });
+      flashPet("idle", "Demo deposit failed.");
+    } finally {
+      setSimulatingMistake(false);
+    }
+  };
 
-    setToast({
-      type: "success",
-      title: `${params.actionTitle} Confirmed`,
-      detail: `Silently rotated Vault #${session.vaultIndex} → Vault #${nextVaultIndex} (0 wei left on burned key)`,
-      txHash: data.txHash,
+  const handleA2APay = async (ensName: string, targetAddress: Address) => {
+    const ethCoin = coins.find((c) => c.token.isNative);
+    if (!ethCoin) throw new Error("ETH balance unavailable");
+    const calls = buildSendCalls({
+      token: ethCoin.token,
+      recipient: targetAddress,
+      amount: parseEther("0.002"),
     });
-
-    setTimeout(() => refreshState(true), 2500);
-    setTimeout(() => refreshState(true), 6000);
+    const txHash = await executeAtomicRotation({
+      calls,
+      actionTitle: `A2A Pay: 0.002 ETH → ${ensName}`,
+      actionDetail: `Verified ENSv2 nonce-0 vault (${targetAddress.slice(0, 8)}…) & rotated sender`,
+    });
+    pushFeed({
+      level: "success",
+      agentName: "A2A Settlement",
+      title: `Paid 0.002 ETH → ${ensName}`,
+      detail: `Verified quantum-safe vault via ENSv2 and rotated sender atomically.`,
+      txHash,
+    });
   };
 
   const handleManualRotate = async () => {
@@ -294,11 +796,11 @@ export function WalletDashboard({
   );
 
   return (
-    <div className="min-h-screen pb-20">
-      {/* Clean Top Navigation */}
+    <div className="min-h-screen pb-28">
+      {/* Clean Top Bar */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#080B12]/90 backdrop-blur-xl">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          {/* Left: Brand + ENS Name */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          {/* Brand + Permanent ENS */}
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMainView("wallet")}
@@ -316,7 +818,7 @@ export function WalletDashboard({
                   setTimeout(() => setCopiedEns(false), 1600);
                 }}
                 className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#121829] hover:bg-[#19223A] border border-white/12 text-xs font-mono text-white transition truncate"
-                title="Copy your permanent ENS name"
+                title="Copy your permanent ENSv2 name"
               >
                 <span className="w-2 h-2 rounded-full bg-[#7BB6FF] shrink-0" />
                 <span className="truncate">{fullEnsName}</span>
@@ -329,44 +831,36 @@ export function WalletDashboard({
             )}
           </div>
 
-          {/* Center: 3 Intuitive Top-Level Views */}
+          {/* Center 2-Tab Navigation: Wallet (+ Sidebar) | Active Agents */}
           <nav className="inline-flex p-1 rounded-xl bg-[#0F1524] border border-white/10">
-            {[
-              { id: "wallet", label: "Wallet", icon: Wallet },
-              { id: "agent", label: "Agent", icon: Bot, badge: exposedBurnedCount > 0 },
-              { id: "shield", label: "Quantum Shield", icon: ShieldCheck },
-            ].map((item) => {
-              const Icon = item.icon;
-              const active = mainView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setMainView(item.id as "wallet" | "agent" | "shield")}
-                  className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-2 ${
-                    active
-                      ? "bg-[#1C263E] text-white shadow-sm"
-                      : "text-[#94A3B8] hover:text-white"
-                  }`}
-                >
-                  <Icon
-                    className={`w-4 h-4 ${
-                      active
-                        ? item.id === "shield"
-                          ? "text-[#7BB6FF]"
-                          : "text-[#F2C166]"
-                        : ""
-                    }`}
-                  />
-                  <span className="hidden md:inline">{item.label}</span>
-                  {item.badge && (
-                    <span className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" />
-                  )}
-                </button>
-              );
-            })}
+            <button
+              onClick={() => setMainView("wallet")}
+              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-2 ${
+                mainView === "wallet"
+                  ? "bg-[#1C263E] text-white shadow-sm"
+                  : "text-[#94A3B8] hover:text-white"
+              }`}
+            >
+              <Wallet className={`w-4 h-4 ${mainView === "wallet" ? "text-[#F2C166]" : ""}`} />
+              <span>Wallet</span>
+            </button>
+            <button
+              onClick={() => setMainView("agents")}
+              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-2 ${
+                mainView === "agents"
+                  ? "bg-[#1C263E] text-white shadow-sm"
+                  : "text-[#94A3B8] hover:text-white"
+              }`}
+            >
+              <Activity className={`w-4 h-4 ${mainView === "agents" ? "text-[#7BB6FF]" : ""}`} />
+              <span>Active Agents</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-[#7BB6FF]/20 text-[#C5DFFF] text-xs font-mono leading-none">
+                {activeAgentsCount}
+              </span>
+            </button>
           </nav>
 
-          {/* Right: Seed + Sign Out */}
+          {/* Right Controls */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setShowSeedModal(true)}
@@ -386,8 +880,8 @@ export function WalletDashboard({
         </div>
       </header>
 
-      {/* Main Spacious Container */}
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-8 space-y-6">
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-7 space-y-6">
         {/* Confirmation Toast */}
         {toast && (
           <div
@@ -423,101 +917,83 @@ export function WalletDashboard({
           </div>
         )}
 
-        {/* VIEW 1: CLEAN, INTUITIVE EVERYDAY WALLET */}
+        {/* VIEW 1: WALLET + LIVE QUANTUM SHIELD SIDEBAR */}
         {mainView === "wallet" && (
-          <>
-            {/* Hero Balance Card */}
-            <section className="zetta-card rounded-2xl p-6 sm:p-8 space-y-6">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2 text-sm text-[#A3B0C6] mb-1">
-                    <span>Total Balance</span>
-                    <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-white/8 text-[#CBD5E1]">
-                      Sepolia
-                    </span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* LEFT COLUMN (7/12): Clean Spacious Wallet */}
+            <div className="lg:col-span-7 space-y-6">
+              {/* Hero Balance Card */}
+              <section className="zetta-card rounded-2xl p-6 sm:p-7 space-y-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 text-sm text-[#A3B0C6] mb-1">
+                      <span>Total Balance</span>
+                      <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-white/8 text-[#CBD5E1]">
+                        Sepolia
+                      </span>
+                    </div>
+                    <div className="text-4xl sm:text-5xl font-bold tracking-tight text-white tabular-nums">
+                      {loading ? (
+                        <span className="text-[#475569]">—</span>
+                      ) : (
+                        `$${totalUsdValue.toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}`
+                      )}
+                    </div>
                   </div>
-                  <div className="text-4xl sm:text-5xl font-bold tracking-tight text-white tabular-nums">
-                    {loading ? (
-                      <span className="text-[#475569]">—</span>
-                    ) : (
-                      `$${totalUsdValue.toLocaleString("en-US", {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}`
-                    )}
-                  </div>
+
+                  <button
+                    onClick={() => refreshState(false)}
+                    disabled={refreshing}
+                    className="p-2.5 rounded-xl bg-[#151D31] hover:bg-[#1D2844] border border-white/10 text-[#CBD5E1] hover:text-white transition"
+                    title="Refresh balances & Uniswap positions"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
+                  </button>
                 </div>
 
-                <button
-                  onClick={() => refreshState(false)}
-                  disabled={refreshing}
-                  className="p-2.5 rounded-xl bg-[#151D31] hover:bg-[#1D2844] border border-white/10 text-[#CBD5E1] hover:text-white transition"
-                  title="Refresh balances & Uniswap positions"
-                >
-                  <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
-                </button>
-              </div>
-
-              {/* 4 Clean Action Buttons */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <button
-                  onClick={() => setModal("send")}
-                  className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#F2C166] hover:bg-[#F7CF82] text-[#080B12] font-bold text-sm transition"
-                >
-                  <ArrowUpRight className="w-4 h-4" />
-                  Send
-                </button>
-                <button
-                  onClick={() => setModal("receive")}
-                  className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#162038] hover:bg-[#1F2D4D] border border-white/12 text-white font-semibold text-sm transition"
-                >
-                  <Download className="w-4 h-4 text-[#7BB6FF]" />
-                  Receive
-                </button>
-                <button
-                  onClick={() => setModal("swap")}
-                  className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#162038] hover:bg-[#1F2D4D] border border-white/12 text-white font-semibold text-sm transition"
-                >
-                  <Repeat className="w-4 h-4 text-[#F2C166]" />
-                  Swap
-                </button>
-                <button
-                  onClick={() => setModal("mint")}
-                  className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#162038] hover:bg-[#1F2D4D] border border-white/12 text-white font-semibold text-sm transition"
-                >
-                  <Droplets className="w-4 h-4 text-[#7BB6FF]" />
-                  Add LP
-                </button>
-              </div>
-
-              {/* Quiet Single-Line Shield Summary Strip */}
-              <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-                <button
-                  onClick={() => setMainView("shield")}
-                  className="flex items-center gap-2 text-sm text-[#C5DFFF] hover:text-white transition"
-                >
-                  <ShieldCheck className="w-4 h-4 text-[#7BB6FF]" />
-                  <span>
-                    <strong className="font-semibold">
-                      {activeProof?.isQuantumSafe ?? true ? "Quantum Shield Active" : "Key Exposed"}
-                    </strong>{" "}
-                    · Vault #{session.vaultIndex} (Nonce 0)
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-[#94A3B8]" />
-                </button>
-
-                <div className="flex items-center gap-2">
+                {/* 4 Tactile Primary Actions */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <button
-                    onClick={() => setMainView("agent")}
-                    className="px-3 py-1.5 rounded-lg bg-[#F2C166]/12 hover:bg-[#F2C166]/20 border border-[#F2C166]/30 text-xs font-semibold text-[#FAE0A8] flex items-center gap-1.5 transition"
+                    onClick={() => setModal("send")}
+                    className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#F2C166] hover:bg-[#F7CF82] text-[#080B12] font-bold text-sm transition"
                   >
-                    <Bot className="w-3.5 h-3.5" />
-                    Ask Agent
+                    <ArrowUpRight className="w-4 h-4" />
+                    Send
                   </button>
+                  <button
+                    onClick={() => setModal("receive")}
+                    className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#162038] hover:bg-[#1F2D4D] border border-white/12 text-white font-semibold text-sm transition"
+                  >
+                    <Download className="w-4 h-4 text-[#7BB6FF]" />
+                    Receive
+                  </button>
+                  <button
+                    onClick={() => setModal("swap")}
+                    className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#162038] hover:bg-[#1F2D4D] border border-white/12 text-white font-semibold text-sm transition"
+                  >
+                    <Repeat className="w-4 h-4 text-[#F2C166]" />
+                    Swap
+                  </button>
+                  <button
+                    onClick={() => setModal("mint")}
+                    className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#162038] hover:bg-[#1F2D4D] border border-white/12 text-white font-semibold text-sm transition"
+                  >
+                    <Droplets className="w-4 h-4 text-[#7BB6FF]" />
+                    Add LP
+                  </button>
+                </div>
+
+                <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-xs text-[#A3B0C6]">
+                    Every outgoing tx rotates all coins, LP NFTs &amp; ENS to a hidden key.
+                  </span>
                   <button
                     onClick={handleManualRotate}
                     disabled={rotatingNow}
-                    className="px-3 py-1.5 rounded-lg bg-white/6 hover:bg-white/12 border border-white/10 text-xs font-semibold text-[#CBD5E1] hover:text-white flex items-center gap-1.5 transition disabled:opacity-50"
+                    className="px-3.5 py-1.5 rounded-lg bg-white/6 hover:bg-white/12 border border-white/10 text-xs font-semibold text-white flex items-center gap-1.5 transition disabled:opacity-50"
                   >
                     {rotatingNow ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -527,261 +1003,292 @@ export function WalletDashboard({
                     {rotatingNow ? "Rotating…" : "Rotate Now"}
                   </button>
                 </div>
-              </div>
-            </section>
+              </section>
 
-            {/* Coins & Uniswap Positions Card */}
-            <section className="zetta-card rounded-2xl p-6 sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-                <div className="inline-flex p-1 rounded-xl bg-[#090C14] border border-white/10">
-                  <button
-                    onClick={() => setPortfolioTab("coins")}
-                    className={`px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 ${
-                      portfolioTab === "coins"
-                        ? "bg-[#1B253E] text-white"
-                        : "text-[#94A3B8] hover:text-white"
-                    }`}
-                  >
-                    <Coins className="w-4 h-4 text-[#F2C166]" />
-                    Coins ({coins.filter((c) => c.balance > 0n).length})
-                  </button>
-                  <button
-                    onClick={() => setPortfolioTab("positions")}
-                    className={`px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 ${
-                      portfolioTab === "positions"
-                        ? "bg-[#1B253E] text-white"
-                        : "text-[#94A3B8] hover:text-white"
-                    }`}
-                  >
-                    <Layers className="w-4 h-4 text-[#7BB6FF]" />
-                    Uniswap Positions ({positions.length})
-                  </button>
+              {/* Coins & Uniswap Positions Card */}
+              <section className="zetta-card rounded-2xl p-6 sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                  <div className="inline-flex p-1 rounded-xl bg-[#090C14] border border-white/10">
+                    <button
+                      onClick={() => setPortfolioTab("coins")}
+                      className={`px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 ${
+                        portfolioTab === "coins"
+                          ? "bg-[#1B253E] text-white"
+                          : "text-[#94A3B8] hover:text-white"
+                      }`}
+                    >
+                      <Coins className="w-4 h-4 text-[#F2C166]" />
+                      Coins ({coins.filter((c) => c.balance > 0n).length})
+                    </button>
+                    <button
+                      onClick={() => setPortfolioTab("positions")}
+                      className={`px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 ${
+                        portfolioTab === "positions"
+                          ? "bg-[#1B253E] text-white"
+                          : "text-[#94A3B8] hover:text-white"
+                      }`}
+                    >
+                      <Layers className="w-4 h-4 text-[#7BB6FF]" />
+                      Uniswap Positions ({positions.length})
+                    </button>
+                  </div>
+
+                  {portfolioTab === "coins" && (
+                    <label className="flex items-center gap-2 text-xs font-medium text-[#A3B0C6] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={showZeroBalances}
+                        onChange={(e) => setShowZeroBalances(e.target.checked)}
+                        className="w-4 h-4 accent-[#F2C166]"
+                      />
+                      Show all Uniswap coins
+                    </label>
+                  )}
                 </div>
 
-                {portfolioTab === "coins" && (
-                  <label className="flex items-center gap-2 text-xs font-medium text-[#A3B0C6] cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={showZeroBalances}
-                      onChange={(e) => setShowZeroBalances(e.target.checked)}
-                      className="w-4 h-4 accent-[#F2C166]"
-                    />
-                    Show all Uniswap coins
-                  </label>
-                )}
-              </div>
-
-              {portfolioTab === "coins" ? (
-                <div className="space-y-2.5">
-                  {loading ? (
-                    <div className="py-12 text-center text-sm text-[#94A3B8] flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin text-[#F2C166]" /> Loading Sepolia
-                      balances…
-                    </div>
-                  ) : (
-                    displayedCoins.map((c) => {
-                      const numBal = Number(c.formatted);
-                      const displayBal =
-                        numBal === 0
-                          ? "0"
-                          : numBal < 0.0001
-                            ? numBal.toExponential(2)
-                            : numBal.toLocaleString("en-US", { maximumFractionDigits: 5 });
-                      return (
-                        <div
-                          key={c.token.address}
-                          className="flex items-center justify-between p-4 rounded-xl bg-[#121829] hover:bg-[#171F35] border border-white/8 transition"
-                        >
-                          <div className="flex items-center gap-3.5">
-                            <div
-                              className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0"
-                              style={{
-                                background: `linear-gradient(135deg, ${c.token.color}, #101626)`,
-                              }}
-                            >
-                              {c.token.symbol.slice(0, 4)}
+                {portfolioTab === "coins" ? (
+                  <div className="space-y-2.5">
+                    {loading ? (
+                      <div className="py-10 text-center text-sm text-[#94A3B8] flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin text-[#F2C166]" /> Loading balances…
+                      </div>
+                    ) : (
+                      displayedCoins.map((c) => {
+                        const numBal = Number(c.formatted);
+                        const displayBal =
+                          numBal === 0
+                            ? "0"
+                            : numBal < 0.0001
+                              ? numBal.toExponential(2)
+                              : numBal.toLocaleString("en-US", { maximumFractionDigits: 5 });
+                        return (
+                          <div
+                            key={c.token.address}
+                            className="flex items-center justify-between p-4 rounded-xl bg-[#121829] hover:bg-[#171F35] border border-white/8 transition"
+                          >
+                            <div className="flex items-center gap-3.5">
+                              <div
+                                className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0"
+                                style={{
+                                  background: `linear-gradient(135deg, ${c.token.color}, #101626)`,
+                                }}
+                              >
+                                {c.token.symbol.slice(0, 4)}
+                              </div>
+                              <div>
+                                <div className="text-sm font-semibold text-white">
+                                  {c.token.name}
+                                </div>
+                                <div className="text-xs text-[#94A3B8] font-mono mt-0.5">
+                                  {c.token.symbol}
+                                  {c.usdPrice > 0
+                                    ? ` · $${c.usdPrice.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
+                                    : ""}
+                                </div>
+                              </div>
                             </div>
-                            <div>
-                              <div className="text-sm font-semibold text-white">
-                                {c.token.name}
+
+                            <div className="text-right">
+                              <div
+                                className={`text-sm font-semibold font-mono ${
+                                  c.balance > 0n ? "text-white" : "text-[#64748B]"
+                                }`}
+                              >
+                                {displayBal} {c.token.symbol}
                               </div>
                               <div className="text-xs text-[#94A3B8] font-mono mt-0.5">
-                                {c.token.symbol}
-                                {c.usdPrice > 0
-                                  ? ` · $${c.usdPrice.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
-                                  : ""}
+                                $
+                                {c.usdValue.toLocaleString("en-US", {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                })}
                               </div>
                             </div>
                           </div>
+                        );
+                      })
+                    )}
 
-                          <div className="text-right">
-                            <div
-                              className={`text-sm font-semibold font-mono ${
-                                c.balance > 0n ? "text-white" : "text-[#64748B]"
-                              }`}
-                            >
-                              {displayBal} {c.token.symbol}
-                            </div>
-                            <div className="text-xs text-[#94A3B8] font-mono mt-0.5">
-                              $
-                              {c.usdValue.toLocaleString("en-US", {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-
-                  {/* Add Custom ERC-20 */}
-                  <form onSubmit={handleAddCustomToken} className="pt-3 flex gap-2">
-                    <input
-                      type="text"
-                      value={customTokenInput}
-                      onChange={(e) => setCustomTokenInput(e.target.value)}
-                      placeholder="Add custom Sepolia ERC-20 address (0x…)"
-                      className="flex-1 rounded-xl bg-[#090C14] border border-white/12 focus:border-[#F2C166] outline-none px-4 py-2.5 text-sm font-mono text-white placeholder:text-[#64748B]"
-                    />
-                    <button
-                      type="submit"
-                      disabled={addingToken || !customTokenInput.trim()}
-                      className="px-4 py-2.5 rounded-xl bg-[#182138] hover:bg-[#223052] border border-white/12 text-sm font-semibold text-white flex items-center gap-1.5 disabled:opacity-40 transition"
-                    >
-                      {addingToken ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Plus className="w-4 h-4 text-[#F2C166]" />
-                      )}
-                      Add
-                    </button>
-                  </form>
-                  {addTokenErr && <div className="text-xs text-rose-400 px-1">{addTokenErr}</div>}
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {loading ? (
-                    <div className="py-12 text-center text-sm text-[#94A3B8] flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin text-[#7BB6FF]" /> Scanning Uniswap
-                      V3 positions…
-                    </div>
-                  ) : positions.length === 0 ? (
-                    <div className="p-8 rounded-xl bg-[#0A0E18] border border-dashed border-white/15 text-center space-y-3">
-                      <div className="w-12 h-12 mx-auto rounded-xl bg-[#7BB6FF]/12 flex items-center justify-center">
-                        <Droplets className="w-6 h-6 text-[#7BB6FF]" />
-                      </div>
-                      <div>
-                        <div className="text-base font-semibold text-white">
-                          No Uniswap V3 LP positions yet
-                        </div>
-                        <p className="text-sm text-[#94A3B8] max-w-md mx-auto mt-1">
-                          Mint a live Sepolia Uniswap V3 LP NFT in one click. It is discovered here
-                          automatically and migrated on every future transaction.
-                        </p>
-                      </div>
+                    <form onSubmit={handleAddCustomToken} className="pt-3 flex gap-2">
+                      <input
+                        type="text"
+                        value={customTokenInput}
+                        onChange={(e) => setCustomTokenInput(e.target.value)}
+                        placeholder="Add custom Sepolia ERC-20 address (0x…)"
+                        className="flex-1 rounded-xl bg-[#090C14] border border-white/12 focus:border-[#F2C166] outline-none px-4 py-2.5 text-sm font-mono text-white placeholder:text-[#64748B]"
+                      />
                       <button
-                        onClick={() => setModal("mint")}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#F2C166] hover:bg-[#F7CF82] text-[#080B12] font-bold text-sm transition"
+                        type="submit"
+                        disabled={addingToken || !customTokenInput.trim()}
+                        className="px-4 py-2.5 rounded-xl bg-[#182138] hover:bg-[#223052] border border-white/12 text-sm font-semibold text-white flex items-center gap-1.5 disabled:opacity-40 transition"
                       >
-                        <Sparkles className="w-4 h-4" />
-                        Add Uniswap V3 Liquidity
+                        {addingToken ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Plus className="w-4 h-4 text-[#F2C166]" />
+                        )}
+                        Add
                       </button>
-                    </div>
-                  ) : (
-                    positions.map((pos) => (
-                      <div
-                        key={pos.tokenId.toString()}
-                        className="p-5 rounded-xl bg-[#121829] border border-white/10 space-y-4"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <span className="text-base font-bold text-white">
-                              {pos.token0Symbol} / {pos.token1Symbol}
-                            </span>
-                            <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-white/10 text-[#E2E8F0]">
-                              {(pos.fee / 10000).toFixed(2)}%
-                            </span>
-                            <span
-                              className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
-                                pos.inRange
-                                  ? "bg-[#7BB6FF]/15 text-[#C5DFFF]"
-                                  : "bg-amber-500/15 text-amber-300"
-                              }`}
-                            >
-                              {pos.inRange ? "● In Range" : "● Out of Range"}
-                            </span>
-                          </div>
-
-                          <a
-                            href={`${ETHERSCAN_SEPOLIA}/nft/${UNISWAP_SEPOLIA.positionManager}/${pos.tokenId.toString()}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-xs font-mono text-[#FAE0A8] hover:text-white flex items-center gap-1"
-                          >
-                            NFT #{pos.tokenId.toString()} <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                          <div className="p-3 rounded-lg bg-[#0A0E18] border border-white/8">
-                            <div className="text-[#94A3B8] mb-0.5">Tick Range</div>
-                            <div className="font-mono text-white font-medium">
-                              {pos.tickLower} ↔ {pos.tickUpper}
-                            </div>
-                          </div>
-                          <div className="p-3 rounded-lg bg-[#0A0E18] border border-white/8">
-                            <div className="text-[#94A3B8] mb-0.5">Liquidity</div>
-                            <div className="font-mono text-white font-medium truncate">
-                              {pos.liquidity.toString()}
-                            </div>
-                          </div>
-                          <div className="p-3 rounded-lg bg-[#0A0E18] border border-white/8">
-                            <div className="text-[#94A3B8] mb-0.5">Quantum Protection</div>
-                            <div className="font-semibold text-[#7BB6FF]">Auto-Migrates ✓</div>
-                          </div>
-                        </div>
+                    </form>
+                    {addTokenErr && <div className="text-xs text-rose-400 px-1">{addTokenErr}</div>}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {loading ? (
+                      <div className="py-10 text-center text-sm text-[#94A3B8] flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin text-[#7BB6FF]" /> Scanning Uniswap
+                        V3 positions…
                       </div>
-                    ))
-                  )}
-                </div>
-              )}
-            </section>
-          </>
+                    ) : positions.length === 0 ? (
+                      <div className="p-8 rounded-xl bg-[#0A0E18] border border-dashed border-white/15 text-center space-y-3">
+                        <div className="w-12 h-12 mx-auto rounded-xl bg-[#7BB6FF]/12 flex items-center justify-center">
+                          <Droplets className="w-6 h-6 text-[#7BB6FF]" />
+                        </div>
+                        <div>
+                          <div className="text-base font-semibold text-white">
+                            No Uniswap V3 LP positions yet
+                          </div>
+                          <p className="text-sm text-[#94A3B8] max-w-md mx-auto mt-1">
+                            Mint a live Sepolia Uniswap V3 LP NFT in one click — it auto-migrates
+                            on every future wallet or agent transaction.
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => setModal("mint")}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#F2C166] hover:bg-[#F7CF82] text-[#080B12] font-bold text-sm transition"
+                        >
+                          <Sparkles className="w-4 h-4" />
+                          Add Uniswap V3 Liquidity
+                        </button>
+                      </div>
+                    ) : (
+                      positions.map((pos) => (
+                        <div
+                          key={pos.tokenId.toString()}
+                          className="p-5 rounded-xl bg-[#121829] border border-white/10 space-y-3.5"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                              <span className="text-base font-bold text-white">
+                                {pos.token0Symbol} / {pos.token1Symbol}
+                              </span>
+                              <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-white/10 text-[#E2E8F0]">
+                                {(pos.fee / 10000).toFixed(2)}%
+                              </span>
+                              <span
+                                className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
+                                  pos.inRange
+                                    ? "bg-[#7BB6FF]/15 text-[#C5DFFF]"
+                                    : "bg-amber-500/15 text-amber-300"
+                                }`}
+                              >
+                                {pos.inRange ? "● In Range" : "● Out of Range"}
+                              </span>
+                            </div>
+
+                            <a
+                              href={`${ETHERSCAN_SEPOLIA}/nft/${UNISWAP_SEPOLIA.positionManager}/${pos.tokenId.toString()}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-xs font-mono text-[#FAE0A8] hover:text-white flex items-center gap-1"
+                            >
+                              NFT #{pos.tokenId.toString()} <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                            <div className="p-3 rounded-lg bg-[#0A0E18] border border-white/8">
+                              <div className="text-[#94A3B8] mb-0.5">Tick Range</div>
+                              <div className="font-mono text-white font-medium">
+                                {pos.tickLower} ↔ {pos.tickUpper}
+                              </div>
+                            </div>
+                            <div className="p-3 rounded-lg bg-[#0A0E18] border border-white/8">
+                              <div className="text-[#94A3B8] mb-0.5">Liquidity</div>
+                              <div className="font-mono text-white font-medium truncate">
+                                {pos.liquidity.toString()}
+                              </div>
+                            </div>
+                            <div className="p-3 rounded-lg bg-[#0A0E18] border border-white/8">
+                              <div className="text-[#94A3B8] mb-0.5">Quantum Protection</div>
+                              <div className="font-semibold text-[#7BB6FF]">Auto-Migrates ✓</div>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </section>
+            </div>
+
+            {/* RIGHT COLUMN (5/12): LIVE QUANTUM SHIELD SIDEBAR */}
+            <aside className="lg:col-span-5">
+              <QuantumXRayPanel
+                fullEnsName={fullEnsName}
+                ensResolvedAddress={ensResolvedAddr}
+                ensVaultIndexText={ensVaultIndexText}
+                activeVaultIndex={session.vaultIndex}
+                activeVaultAddress={activeVaultAddress}
+                nextVaultAddress={nextVaultAddress}
+                vaultChain={vaultChain}
+                rotationLogs={session.rotationLogs}
+              />
+            </aside>
+          </div>
         )}
 
-        {/* VIEW 2: DEDICATED SPACIOUS AGENT COMPANION WORKSPACE */}
-        {mainView === "agent" && (
+        {/* VIEW 2: ACTIVE AGENTS MONITOR & CONTROL ROOM */}
+        {mainView === "agents" && (
           <AgentCompanionPanel
-            mnemonic={session.mnemonic}
             ensLabel={session.ensLabel}
             fullEnsName={fullEnsName}
             activeVaultIndex={session.vaultIndex}
-            activeVaultAddress={activeVaultAddress}
-            nextVaultAddress={nextVaultAddress}
-            coins={coins}
-            customTokens={customTokens}
+            policy={policy}
+            onUpdatePolicy={setPolicy}
+            dcaState={dcaState}
+            onToggleDca={() =>
+              setDcaState((d) => ({
+                ...d,
+                enabled: !d.enabled,
+                countdownSeconds: d.intervalSeconds,
+              }))
+            }
+            onChangeDcaTarget={(sym) => setDcaState((d) => ({ ...d, targetSymbol: sym }))}
+            onRunDcaNow={runDcaStep}
             positions={positions}
             vaultChain={vaultChain}
-            onExecuteRotation={executeAtomicRotation}
-            onRefreshState={() => refreshState(false)}
-          />
-        )}
-
-        {/* VIEW 3: DEDICATED SPACIOUS QUANTUM SHIELD & BINARY STAR ORBIT */}
-        {mainView === "shield" && (
-          <QuantumXRayPanel
-            fullEnsName={fullEnsName}
-            ensResolvedAddress={ensResolvedAddr}
-            ensVaultIndexText={ensVaultIndexText}
-            activeVaultIndex={session.vaultIndex}
-            activeVaultAddress={activeVaultAddress}
-            nextVaultAddress={nextVaultAddress}
-            vaultChain={vaultChain}
-            rotationLogs={session.rotationLogs}
+            rescuesCompleted={rescuesCompleted}
+            rescuingIndex={rescuingIndex}
+            simulatingMistake={simulatingMistake}
+            onSimulateMistake={handleSimulateMistake}
+            onManualRescue={(v) => runRescueSweep(v, false)}
+            feed={feed}
+            onA2APay={handleA2APay}
+            onOpenAlcorChat={() => setPetOpen(true)}
           />
         )}
       </main>
+
+      {/* FLOATING ALCOR PET COMPANION AGENT (Always clickable in bottom-right!) */}
+      <ZettaPetAgent
+        open={petOpen}
+        onToggleOpen={setPetOpen}
+        mood={petMood}
+        statusBubble={petBubble}
+        activeAgentsCount={activeAgentsCount}
+        policy={policy}
+        context={{
+          ensName: fullEnsName,
+          activeVault: activeVaultAddress,
+          activeVaultIndex: session.vaultIndex,
+          ethBalance: ethBalanceNum,
+          positionsCount: positions.length,
+          exposedBurnedCount: exposedBurnedVaults.length,
+        }}
+        onExecutePlan={executeAgentPlan}
+        onOpenMonitor={() => setMainView("agents")}
+      />
 
       {/* Modals */}
       {modal === "send" && (
@@ -791,7 +1298,9 @@ export function WalletDashboard({
           currentVaultIndex={session.vaultIndex}
           nextVaultAddress={nextVaultAddress}
           onClose={() => setModal(null)}
-          onExecute={executeAtomicRotation}
+          onExecute={async (p) => {
+            await executeAtomicRotation(p);
+          }}
         />
       )}
       {modal === "receive" && (
@@ -810,7 +1319,9 @@ export function WalletDashboard({
           currentVaultIndex={session.vaultIndex}
           nextVaultAddress={nextVaultAddress}
           onClose={() => setModal(null)}
-          onExecute={executeAtomicRotation}
+          onExecute={async (p) => {
+            await executeAtomicRotation(p);
+          }}
         />
       )}
       {modal === "mint" && (
@@ -821,7 +1332,9 @@ export function WalletDashboard({
           currentVaultIndex={session.vaultIndex}
           nextVaultAddress={nextVaultAddress}
           onClose={() => setModal(null)}
-          onExecute={executeAtomicRotation}
+          onExecute={async (p) => {
+            await executeAtomicRotation(p);
+          }}
         />
       )}
 

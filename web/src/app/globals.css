@@ -34,6 +34,30 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+@keyframes petFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes petOrbit {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.animate-pet-float {
+  animation: petFloat 3.4s ease-in-out infinite;
+}
+
+.animate-pet-orbit {
+  transform-origin: 32px 32px;
+  animation: petOrbit 9s linear infinite;
+}
+
+.animate-pet-orbit-fast {
+  transform-origin: 32px 32px;
+  animation: petOrbit 2.2s linear infinite;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
