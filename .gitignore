@@ -5,4 +5,5 @@ contracts/cache
 contracts/broadcast
 web/node_modules
 web/.next
+web/tsconfig.tsbuildinfo
 .DS_Store
