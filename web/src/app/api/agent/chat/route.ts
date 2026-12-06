@@ -114,7 +114,8 @@ const GEMINI_TOOLS = [
 async function executeServerTool(
   name: string,
   args: Record<string, unknown>,
-  traces: ToolTraceItem[]
+  traces: ToolTraceItem[],
+  exposedBurnedCount = 0
 ): Promise<{ output: Record<string, unknown>; proposedPlan?: Omit<AgentActionPlan, "guardrailChecks" | "policyApproved"> }> {
   const client = createSepoliaClient();
 
@@ -214,35 +215,62 @@ async function executeServerTool(
   }
 
   if (name === "propose_atomic_action") {
-    const kind = String(args.kind ?? "rotate_shield") as PlannedToolAction["kind"];
+    const rawKind = String(args.kind ?? "").toLowerCase().trim();
+    let kind: PlannedToolAction["kind"] | null = null;
+    if (["swap", "trade", "exchange"].includes(rawKind)) kind = "swap";
+    else if (["mint_lp", "lp", "add_lp", "zap", "mint", "liquidity"].includes(rawKind)) kind = "mint_lp";
+    else if (["send", "pay", "transfer"].includes(rawKind)) kind = "send";
+    else if (["audit_and_rescue", "rescue", "audit"].includes(rawKind)) kind = "audit_and_rescue";
+    else if (["rotate_shield", "rotate", "eclipse"].includes(rawKind)) kind = "rotate_shield";
+
+    if (!kind) {
+      const err = { error: `Unsupported action kind "${rawKind}". Must be swap, mint_lp, send, rotate_shield, or audit_and_rescue.` };
+      traces.push({ tool: name, args: { kind: rawKind }, resultSummary: err.error });
+      return { output: err };
+    }
+
+    if (kind === "audit_and_rescue" && exposedBurnedCount === 0) {
+      const msg = "0 burned vaults hold stranded ETH — no on-chain rescue transaction is needed.";
+      traces.push({ tool: name, args: { kind }, resultSummary: msg });
+      return { output: { queuedForUserApproval: false, noTxNeeded: true, message: msg } };
+    }
+
     let action: PlannedToolAction;
+    let computedEthSpend = 0;
+
     if (kind === "swap") {
-      action = {
-        kind: "swap",
-        tokenInSymbol: String(args.tokenInSymbol ?? "ETH").toUpperCase(),
-        tokenOutSymbol: String(args.tokenOutSymbol ?? "UNI").toUpperCase(),
-        amountIn: String(args.amountIn ?? "0.005"),
-      };
+      const tokenInSymbol = String(args.tokenInSymbol ?? args.tokenIn ?? "ETH").toUpperCase();
+      const tokenOutSymbol = String(args.tokenOutSymbol ?? args.tokenOut ?? "UNI").toUpperCase();
+      const amountIn = String(args.amountIn ?? args.amount ?? "0.005");
+      action = { kind: "swap", tokenInSymbol, tokenOutSymbol, amountIn };
+      computedEthSpend = tokenInSymbol === "ETH" ? Number(amountIn) || 0 : 0;
     } else if (kind === "mint_lp") {
-      const ps = String(args.pairSymbol ?? "UNI").toUpperCase();
-      const pairSymbol = (["UNI", "LINK", "USDC", "DAI"].includes(ps) ? ps : "UNI") as "UNI" | "LINK" | "USDC" | "DAI";
+      const psRaw = String(args.pairSymbol ?? "UNI").toUpperCase();
+      let pairSymbol: "UNI" | "LINK" | "USDC" | "DAI" = "UNI";
+      if (psRaw.includes("USDC")) pairSymbol = "USDC";
+      else if (psRaw.includes("LINK")) pairSymbol = "LINK";
+      else if (psRaw.includes("DAI")) pairSymbol = "DAI";
+      else if (psRaw.includes("UNI")) pairSymbol = "UNI";
+      const ethAmount = String(args.ethAmount ?? args.amountIn ?? args.amount ?? "0.01");
       action = {
         kind: "mint_lp",
         pairSymbol,
         fee: Number(args.fee ?? (pairSymbol === "USDC" ? 500 : 3000)),
-        ethAmount: String(args.ethAmount ?? "0.01"),
+        ethAmount,
       };
+      computedEthSpend = Number(ethAmount) || 0.01;
     } else if (kind === "send") {
-      action = {
-        kind: "send",
-        tokenSymbol: String(args.tokenSymbol ?? "ETH").toUpperCase(),
-        recipient: String(args.recipient ?? "zetta.eth"),
-        amount: String(args.amount ?? "0.002"),
-      };
+      const tokenSymbol = String(args.tokenSymbol ?? args.token ?? "ETH").toUpperCase();
+      const recipient = String(args.recipient ?? args.to ?? "zetta.eth").trim();
+      const amount = String(args.amount ?? args.amountIn ?? "0.002");
+      action = { kind: "send", tokenSymbol, recipient, amount };
+      computedEthSpend = tokenSymbol === "ETH" ? Number(amount) || 0 : 0;
     } else if (kind === "audit_and_rescue") {
       action = { kind: "audit_and_rescue" };
+      computedEthSpend = 0;
     } else {
       action = { kind: "rotate_shield" };
+      computedEthSpend = 0;
     }
 
     const summary = String(args.summary ?? "Execute Atomic Post-Quantum EIP-7702 Plan");
@@ -253,7 +281,12 @@ async function executeServerTool(
     });
 
     return {
-      output: { queuedForUserApproval: true, summary },
+      output: {
+        queuedForUserApproval: true,
+        executedOnChain: false,
+        note: "Waiting for user to click Approve & Execute in the wallet UI.",
+        summary,
+      },
       proposedPlan: {
         engine: "gemini-3.5-flash-lite",
         summary,
@@ -262,7 +295,7 @@ async function executeServerTool(
           "Validated against spend cap, protocol allowlist, and mandatory EIP-7702 burn-and-rotate.",
         ],
         action,
-        estimatedEthSpend: Number(args.estimatedEthSpend ?? 0),
+        estimatedEthSpend: computedEthSpend,
       },
     };
   }
@@ -294,8 +327,10 @@ User wallet context:
 
 Rules:
 1. Always call real tools (quote_uniswap_swap, resolve_zetta_agent, get_agent_portfolio) to gather live Sepolia data before answering factual questions or quoting prices.
-2. Whenever the user wants to execute a swap, LP mint, send/pay, rotate, or rescue/audit, call propose_atomic_action so the wallet UI renders the guardrail-verified 1-click EIP-7702 execute button.
-3. Keep replies crisp, warm, and concise (2-4 sentences). Never fabricate addresses, quotes, or tx hashes.`;
+2. Whenever the user wants to execute a swap, LP mint, send/pay, or rotate, call propose_atomic_action so the wallet UI renders the guardrail-verified 1-click "Approve & Execute" button.
+3. Only call propose_atomic_action with kind "audit_and_rescue" when "Burned Vaults with Stranded ETH" > 0. If it is 0, simply run get_agent_portfolio / resolve_zetta_agent and report that no rescue tx is needed.
+4. CRITICAL: You NEVER broadcast transactions yourself. propose_atomic_action ONLY queues a card waiting for the user to click "Approve & Execute". Never claim a transaction has already succeeded, executed, or confirmed on-chain, and never fabricate addresses, quotes, or tx hashes.
+5. Keep replies crisp, warm, and concise (2-4 sentences).`;
 
   const contents: Array<Record<string, unknown>> = [
     ...(reqBody.history ?? []).slice(-6).map((m) => ({
@@ -362,7 +397,12 @@ Rules:
     const responseParts: Array<Record<string, unknown>> = [];
     for (const part of fnCalls) {
       const fc = part.functionCall!;
-      const toolRes = await executeServerTool(fc.name, fc.args ?? {}, traces);
+      const toolRes = await executeServerTool(
+        fc.name,
+        fc.args ?? {},
+        traces,
+        Number(ctx.exposedBurnedCount ?? 0)
+      );
       if (toolRes.proposedPlan) {
         proposedRaw = toolRes.proposedPlan;
       }
@@ -461,12 +501,22 @@ export async function POST(req: Request) {
       );
     } else if (plan.action.kind === "send" && plan.action.recipient.includes(".")) {
       await executeServerTool("resolve_zetta_agent", { name: plan.action.recipient }, traces);
-    } else if (plan.action.kind === "audit_and_rescue" && body.context?.activeVault) {
-      await executeServerTool(
-        "get_agent_portfolio",
-        { target: body.context.activeVault },
-        traces
-      );
+    } else if (plan.action.kind === "audit_and_rescue") {
+      if (body.context?.activeVault) {
+        await executeServerTool(
+          "get_agent_portfolio",
+          { target: body.context.activeVault },
+          traces
+        );
+      }
+      if (Number(body.context?.exposedBurnedCount ?? 0) === 0) {
+        return NextResponse.json({
+          engine: "live-sepolia-tool-engine",
+          reply: `I audited your active Vault #${body.context?.activeVaultIndex ?? 0} live on Sepolia: nonce is 0 (quantum-shielded) and 0 burned vaults hold stranded ETH — no rescue transaction is needed!`,
+          toolTraces: traces,
+          plan: null,
+        });
+      }
     }
 
     const reply = plan.policyApproved

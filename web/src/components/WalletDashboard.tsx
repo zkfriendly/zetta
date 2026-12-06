@@ -68,7 +68,11 @@ import { QuantumXRayPanel } from "./QuantumXRayPanel";
 import { ReceiveModal } from "./ReceiveModal";
 import { SendModal } from "./SendModal";
 import { SwapModal } from "./SwapModal";
-import { ZettaPetAgent, type PetMood } from "./ZettaPetAgent";
+import {
+  ZettaPetAgent,
+  type AgentExecutionResult,
+  type PetMood,
+} from "./ZettaPetAgent";
 
 interface WalletDashboardProps {
   session: WalletSession;
@@ -146,9 +150,11 @@ export function WalletDashboard({
   ]);
 
   const minBlockRef = useRef<bigint>(0n);
+  const ensSyncRetriesRef = useRef<number>(0);
   const rescuedTrackerRef = useRef<Set<string>>(new Set());
   const sessionRef = useRef(session);
   sessionRef.current = session;
+  const refreshStateRef = useRef<(silent?: boolean) => Promise<void>>(async () => {});
 
   const fullEnsName = useMemo(
     () => (session.ensLabel ? formatFullEnsName(session.ensLabel) : ""),
@@ -213,11 +219,14 @@ export function WalletDashboard({
           fullEnsName &&
           minBlockRef.current > 0n &&
           ensRes.address &&
-          ensRes.address.toLowerCase() !== activeVaultAddress.toLowerCase()
+          ensRes.address.toLowerCase() !== activeVaultAddress.toLowerCase() &&
+          ensSyncRetriesRef.current < 4
         ) {
-          setTimeout(() => refreshState(true), 1800);
+          ensSyncRetriesRef.current += 1;
+          setTimeout(() => refreshStateRef.current(true), 1800);
           return;
         }
+        ensSyncRetriesRef.current = 0;
 
         setCoins(discoveredCoins);
         setPositions(discoveredPositions);
@@ -233,6 +242,8 @@ export function WalletDashboard({
     },
     [activeVaultAddress, customTokens, fullEnsName, session.mnemonic, session.vaultIndex]
   );
+
+  refreshStateRef.current = refreshState;
 
   useEffect(() => {
     refreshState(false);
@@ -307,6 +318,7 @@ export function WalletDashboard({
 
       if (data.blockNumber) {
         minBlockRef.current = BigInt(data.blockNumber);
+        ensSyncRetriesRef.current = 0;
       }
 
       const newLog: RotationAuditEntry = {
@@ -337,19 +349,32 @@ export function WalletDashboard({
 
       flashPet("happy", `✨ Rotated safely to Vault #${nextVaultIndex}! (0 wei left on old key)`);
 
-      setTimeout(() => refreshState(true), 2500);
-      setTimeout(() => refreshState(true), 6000);
-      return data.txHash;
+      setTimeout(() => refreshStateRef.current(true), 2500);
+      setTimeout(() => refreshStateRef.current(true), 6000);
+      return {
+        txHash: data.txHash,
+        blockNumber: data.blockNumber,
+        gasUsed: data.gasUsed,
+        fromIndex: curSession.vaultIndex,
+        toIndex: nextVaultIndex,
+      };
     },
-    [customTokens, flashPet, onUpdateSession, positions, refreshState]
+    [customTokens, flashPet, onUpdateSession, positions]
   );
 
   /**
    * Autonomous Quantum Rescue Sweep (Rescues stranded funds off burned Vault #k -> Active Vault #N)
    */
   const runRescueSweep = useCallback(
-    async (exposedVault: VaultSecurityProof, autoTriggered: boolean) => {
-      if (rescuingIndex !== null) return;
+    async (
+      exposedVault: VaultSecurityProof,
+      autoTriggered: boolean,
+      rethrowOnError = false
+    ): Promise<string | undefined> => {
+      if (rescuingIndex !== null) {
+        if (rethrowOnError) throw new Error("Another rescue sweep is already in progress.");
+        return undefined;
+      }
       const curIndex = sessionRef.current.vaultIndex;
       const amtEth = formatEther(exposedVault.ethBalance);
       setRescuingIndex(exposedVault.index);
@@ -392,8 +417,9 @@ export function WalletDashboard({
           txHash: data.txHash,
         });
         flashPet("happy", `🛡️ Rescued ${Number(amtEth).toFixed(4)} ETH off Vault #${exposedVault.index}!`);
-        await refreshState(false);
-        setTimeout(() => refreshState(true), 3000);
+        await refreshStateRef.current(false);
+        setTimeout(() => refreshStateRef.current(true), 3000);
+        return data.txHash;
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Rescue failed";
         pushFeed({
@@ -403,11 +429,13 @@ export function WalletDashboard({
           detail: msg,
         });
         flashPet("idle", `Rescue paused: ${msg}`);
+        if (rethrowOnError) throw err;
+        return undefined;
       } finally {
         setRescuingIndex(null);
       }
     },
-    [customTokens, flashPet, pushFeed, refreshState, rescuingIndex]
+    [customTokens, flashPet, pushFeed, rescuingIndex]
   );
 
   // Live background Auto-Rescue Sentinel loop
@@ -481,7 +509,7 @@ export function WalletDashboard({
       });
 
       const outFmt = Number(formatUnits(expectedOut, targetToken.decimals)).toPrecision(4);
-      const txHash = await executeAtomicRotation({
+      const exec = await executeAtomicRotation({
         calls,
         actionTitle: `Auto-DCA: ${dcaState.ethPerTrade} ETH → ${targetToken.symbol}`,
         actionDetail: `Autonomous Uniswap V3 buy (~${outFmt} ${targetToken.symbol}) + atomic rotation`,
@@ -491,8 +519,8 @@ export function WalletDashboard({
         level: "success",
         agentName: "DCA Bot",
         title: `Autonomous Buy: ${dcaState.ethPerTrade} ETH → ${outFmt} ${targetToken.symbol}`,
-        detail: `Routed via ${qData.source} and rotated shield automatically to fresh Vault #${sessionRef.current.vaultIndex}.`,
-        txHash,
+        detail: `Routed via ${qData.source} and rotated shield automatically to fresh Vault #${exec.toIndex}.`,
+        txHash: exec.txHash,
       });
 
       setDcaState((d) => {
@@ -538,40 +566,72 @@ export function WalletDashboard({
    * Executes a guardrail-approved plan coming from Alcor Pet Chat!
    */
   const executeAgentPlan = useCallback(
-    async (plan: AgentActionPlan) => {
+    async (plan: AgentActionPlan): Promise<AgentExecutionResult> => {
       const act = plan.action;
+      const curSession = sessionRef.current;
+      const curVault = deriveVaultAddress(curSession.mnemonic, curSession.vaultIndex);
+      const nextVault = deriveVaultAddress(curSession.mnemonic, curSession.vaultIndex + 1);
+      const knownTokens: TokenConfig[] = [
+        ...coins.map((c) => c.token),
+        ...FAMOUS_UNISWAP_TOKENS.filter(
+          (ft) => !coins.some((c) => c.token.address.toLowerCase() === ft.address.toLowerCase())
+        ),
+      ];
+
       if (act.kind === "audit_and_rescue") {
         pushFeed({
           level: exposedBurnedVaults.length > 0 ? "alert" : "success",
           agentName: "Alcor",
           title: "Quantum Posture Audit Complete",
-          detail: `Active Vault #${session.vaultIndex} is shielded (nonce 0). Stranded burned vaults: ${exposedBurnedVaults.length}.`,
+          detail: `Active Vault #${curSession.vaultIndex} is shielded (nonce 0). Stranded burned vaults: ${exposedBurnedVaults.length}.`,
         });
-        if (exposedBurnedVaults.length > 0) {
-          await runRescueSweep(exposedBurnedVaults[0], false);
+        if (exposedBurnedVaults.length === 0) {
+          return {
+            noTxNeeded: true,
+            title: "Quantum Audit Clean",
+            detail: `Active Vault #${curSession.vaultIndex} is shielded (nonce 0) and 0 burned vaults hold stranded ETH — no on-chain rescue transaction was needed.`,
+          };
         }
-        return;
+        const target = exposedBurnedVaults[0];
+        const rescueHash = await runRescueSweep(target, false, true);
+        if (!rescueHash) throw new Error("Rescue sweep did not return a confirmed transaction hash.");
+        return {
+          txHash: rescueHash,
+          title: `Rescued Vault #${target.index} → Vault #${curSession.vaultIndex}`,
+          detail: `Swept ${Number(formatEther(target.ethBalance)).toFixed(5)} ETH off burned Vault #${target.index} back into hidden Vault #${curSession.vaultIndex}.`,
+        };
       }
 
       if (act.kind === "rotate_shield") {
-        const txHash = await executeAtomicRotation({
+        const exec = await executeAtomicRotation({
           calls: [],
           actionTitle: "Alcor: Shield Rotation",
-          actionDetail: `Rotated ${fullEnsName} to fresh hidden Vault #${session.vaultIndex + 1}`,
+          actionDetail: `Rotated ${fullEnsName} to fresh hidden Vault #${curSession.vaultIndex + 1}`,
         });
         pushFeed({
           level: "success",
           agentName: "Alcor",
           title: "Executed Shield Rotation",
-          detail: `Swept full portfolio to Vault #${session.vaultIndex + 1}.`,
-          txHash,
+          detail: `Swept full portfolio to Vault #${exec.toIndex}.`,
+          txHash: exec.txHash,
         });
-        return;
+        return {
+          txHash: exec.txHash,
+          blockNumber: exec.blockNumber,
+          gasUsed: exec.gasUsed,
+          title: "Shield Rotation Confirmed",
+          detail: `Swept full portfolio & rotated ${fullEnsName} to fresh Vault #${exec.toIndex}.`,
+          rotatedFromIndex: exec.fromIndex,
+          rotatedToIndex: exec.toIndex,
+        };
       }
 
       if (act.kind === "send") {
-        const tokenCoin =
-          coins.find((c) => c.token.symbol.toUpperCase() === act.tokenSymbol.toUpperCase()) ?? coins[0];
+        const token = knownTokens.find(
+          (t) => t.symbol.toUpperCase() === act.tokenSymbol.toUpperCase()
+        );
+        if (!token) throw new Error(`Unsupported token symbol: ${act.tokenSymbol}`);
+
         let dest: Address | null = isAddress(act.recipient) ? (act.recipient as Address) : null;
         if (!dest && act.recipient.includes(".")) {
           const r = await resolveEnsViaUniversalResolver(act.recipient);
@@ -580,68 +640,87 @@ export function WalletDashboard({
         if (!dest) throw new Error(`Could not resolve ${act.recipient} on Sepolia ENSv2.`);
 
         const calls = buildSendCalls({
-          token: tokenCoin.token,
+          token,
           recipient: dest,
-          amount: parseUnits(act.amount, tokenCoin.token.decimals),
+          amount: parseUnits(act.amount, token.decimals),
         });
-        const txHash = await executeAtomicRotation({
+        const exec = await executeAtomicRotation({
           calls,
-          actionTitle: `Alcor Paid ${act.amount} ${tokenCoin.token.symbol} → ${act.recipient}`,
-          actionDetail: `Resolved via ENSv2 & rotated ${fullEnsName} to Vault #${session.vaultIndex + 1}`,
+          actionTitle: `Alcor Paid ${act.amount} ${token.symbol} → ${act.recipient}`,
+          actionDetail: `Resolved via ENSv2 & rotated ${fullEnsName} to Vault #${curSession.vaultIndex + 1}`,
         });
         pushFeed({
           level: "success",
           agentName: "Alcor",
-          title: `Paid ${act.amount} ${tokenCoin.token.symbol} to ${act.recipient}`,
+          title: `Paid ${act.amount} ${token.symbol} to ${act.recipient}`,
           detail: `Atomic EIP-7702 send + shield rotation confirmed.`,
-          txHash,
+          txHash: exec.txHash,
         });
-        return;
+        return {
+          txHash: exec.txHash,
+          blockNumber: exec.blockNumber,
+          gasUsed: exec.gasUsed,
+          title: `Paid ${act.amount} ${token.symbol} → ${act.recipient}`,
+          detail: `Sent ${act.amount} ${token.symbol} to ${dest.slice(0, 8)}…${dest.slice(-6)} and rotated shield to Vault #${exec.toIndex}.`,
+          rotatedFromIndex: exec.fromIndex,
+          rotatedToIndex: exec.toIndex,
+        };
       }
 
       if (act.kind === "swap") {
-        const tIn =
-          coins.find((c) => c.token.symbol.toUpperCase() === act.tokenInSymbol.toUpperCase()) ?? coins[0];
-        const tOut = coins.find(
-          (c) => c.token.symbol.toUpperCase() === act.tokenOutSymbol.toUpperCase()
+        const tIn = knownTokens.find(
+          (t) => t.symbol.toUpperCase() === act.tokenInSymbol.toUpperCase()
         );
-        if (!tIn || !tOut) throw new Error("Unsupported swap token.");
-        const amtIn = parseUnits(act.amountIn, tIn.token.decimals);
+        const tOut = knownTokens.find(
+          (t) => t.symbol.toUpperCase() === act.tokenOutSymbol.toUpperCase()
+        );
+        if (!tIn || !tOut) {
+          throw new Error(`Unsupported swap pair: ${act.tokenInSymbol} → ${act.tokenOutSymbol}`);
+        }
+        const amtIn = parseUnits(act.amountIn, tIn.decimals);
         const qRes = await fetch("/api/uniswap/quote", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            tokenIn: tIn.token.address,
-            tokenOut: tOut.token.address,
+            tokenIn: tIn.address,
+            tokenOut: tOut.address,
             amountIn: amtIn.toString(),
-            swapper: activeVaultAddress,
+            swapper: curVault,
           }),
         });
         const qData = (await qRes.json()) as { amountOut?: string; fee?: number; source?: string; error?: string };
         if (!qRes.ok || !qData.amountOut) throw new Error(qData.error || "No Uniswap quote available.");
         const expectedOut = BigInt(qData.amountOut);
         const calls = buildUniswapSwapCalls({
-          tokenIn: tIn.token,
-          tokenOut: tOut.token,
+          tokenIn: tIn,
+          tokenOut: tOut,
           amountIn: amtIn,
           amountOutMinimum: (expectedOut * 92n) / 100n,
           fee: qData.fee ?? 3000,
-          nextVault: nextVaultAddress,
+          nextVault,
         });
-        const outFmt = Number(formatUnits(expectedOut, tOut.token.decimals)).toPrecision(4);
-        const txHash = await executeAtomicRotation({
+        const outFmt = Number(formatUnits(expectedOut, tOut.decimals)).toPrecision(4);
+        const exec = await executeAtomicRotation({
           calls,
-          actionTitle: `Alcor Swapped ${act.amountIn} ${tIn.token.symbol} → ${tOut.token.symbol}`,
-          actionDetail: `~${outFmt} ${tOut.token.symbol} via ${qData.source} into hidden Vault #${session.vaultIndex + 1}`,
+          actionTitle: `Alcor Swapped ${act.amountIn} ${tIn.symbol} → ${tOut.symbol}`,
+          actionDetail: `~${outFmt} ${tOut.symbol} via ${qData.source} into hidden Vault #${curSession.vaultIndex + 1}`,
         });
         pushFeed({
           level: "success",
           agentName: "Alcor",
-          title: `Swapped ${act.amountIn} ${tIn.token.symbol} → ${outFmt} ${tOut.token.symbol}`,
-          detail: `Routed via ${qData.source} & rotated to Vault #${session.vaultIndex + 1}.`,
-          txHash,
+          title: `Swapped ${act.amountIn} ${tIn.symbol} → ${outFmt} ${tOut.symbol}`,
+          detail: `Routed via ${qData.source} & rotated to Vault #${exec.toIndex}.`,
+          txHash: exec.txHash,
         });
-        return;
+        return {
+          txHash: exec.txHash,
+          blockNumber: exec.blockNumber,
+          gasUsed: exec.gasUsed,
+          title: `Swapped ${act.amountIn} ${tIn.symbol} → ~${outFmt} ${tOut.symbol}`,
+          detail: `Routed via ${qData.source} directly into hidden Vault #${exec.toIndex}.`,
+          rotatedFromIndex: exec.fromIndex,
+          rotatedToIndex: exec.toIndex,
+        };
       }
 
       if (act.kind === "mint_lp") {
@@ -651,33 +730,41 @@ export function WalletDashboard({
           pairToken,
           fee: act.fee,
           ethAmountTotal: parseEther(act.ethAmount),
-          currentVault: activeVaultAddress,
-          nextVault: nextVaultAddress,
+          currentVault: curVault,
+          nextVault,
         });
-        const txHash = await executeAtomicRotation({
+        const exec = await executeAtomicRotation({
           calls,
           actionTitle: `Alcor Minted WETH/${act.pairSymbol} LP NFT`,
-          actionDetail: `Zapped ${act.ethAmount} ETH into range [${tickLower}, ${tickUpper}] into Vault #${session.vaultIndex + 1}`,
+          actionDetail: `Zapped ${act.ethAmount} ETH into range [${tickLower}, ${tickUpper}] into Vault #${curSession.vaultIndex + 1}`,
         });
         pushFeed({
           level: "success",
           agentName: "Alcor",
           title: `Minted WETH/${act.pairSymbol} Uniswap V3 LP`,
-          detail: `Active tick range [${tickLower}, ${tickUpper}] minted in Vault #${session.vaultIndex + 1}.`,
-          txHash,
+          detail: `Active tick range [${tickLower}, ${tickUpper}] minted in Vault #${exec.toIndex}.`,
+          txHash: exec.txHash,
         });
+        return {
+          txHash: exec.txHash,
+          blockNumber: exec.blockNumber,
+          gasUsed: exec.gasUsed,
+          title: `Minted WETH/${act.pairSymbol} LP NFT`,
+          detail: `Zapped ${act.ethAmount} ETH into active range [${tickLower}, ${tickUpper}] in Vault #${exec.toIndex}.`,
+          rotatedFromIndex: exec.fromIndex,
+          rotatedToIndex: exec.toIndex,
+        };
       }
+
+      throw new Error(`Unsupported agent action kind: ${String((act as { kind?: string }).kind)}`);
     },
     [
-      activeVaultAddress,
       coins,
       executeAtomicRotation,
       exposedBurnedVaults,
       fullEnsName,
-      nextVaultAddress,
       pushFeed,
       runRescueSweep,
-      session.vaultIndex,
     ]
   );
 
@@ -732,7 +819,7 @@ export function WalletDashboard({
       recipient: targetAddress,
       amount: parseEther("0.002"),
     });
-    const txHash = await executeAtomicRotation({
+    const exec = await executeAtomicRotation({
       calls,
       actionTitle: `A2A Pay: 0.002 ETH → ${ensName}`,
       actionDetail: `Verified ENSv2 nonce-0 vault (${targetAddress.slice(0, 8)}…) & rotated sender`,
@@ -742,7 +829,7 @@ export function WalletDashboard({
       agentName: "A2A Settlement",
       title: `Paid 0.002 ETH → ${ensName}`,
       detail: `Verified quantum-safe vault via ENSv2 and rotated sender atomically.`,
-      txHash,
+      txHash: exec.txHash,
     });
   };
 
@@ -1262,7 +1349,9 @@ export function WalletDashboard({
             rescuingIndex={rescuingIndex}
             simulatingMistake={simulatingMistake}
             onSimulateMistake={handleSimulateMistake}
-            onManualRescue={(v) => runRescueSweep(v, false)}
+            onManualRescue={async (v) => {
+              await runRescueSweep(v, false);
+            }}
             feed={feed}
             onA2APay={handleA2APay}
             onOpenAlcorChat={() => setPetOpen(true)}

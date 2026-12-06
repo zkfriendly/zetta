@@ -5,6 +5,7 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
+  ExternalLink,
   Loader2,
   Send,
   ShieldCheck,
@@ -13,9 +14,21 @@ import {
   X,
 } from "lucide-react";
 import { type AgentActionPlan, type AgentPolicy } from "@/lib/agentCore";
+import { ETHERSCAN_SEPOLIA } from "@/lib/config";
 import { type ToolTraceItem } from "@/app/api/agent/chat/route";
 
 export type PetMood = "idle" | "thinking" | "alert" | "happy";
+
+export interface AgentExecutionResult {
+  txHash?: string;
+  blockNumber?: string;
+  gasUsed?: string;
+  title: string;
+  detail: string;
+  rotatedFromIndex?: number;
+  rotatedToIndex?: number;
+  noTxNeeded?: boolean;
+}
 
 interface ChatMessage {
   id: string;
@@ -24,6 +37,8 @@ interface ChatMessage {
   engine?: string;
   toolTraces?: ToolTraceItem[];
   plan?: AgentActionPlan | null;
+  receipt?: AgentExecutionResult;
+  isError?: boolean;
 }
 
 interface AlcorSpriteProps {
@@ -136,7 +151,7 @@ interface ZettaPetAgentProps {
     positionsCount: number;
     exposedBurnedCount: number;
   };
-  onExecutePlan: (plan: AgentActionPlan) => Promise<void>;
+  onExecutePlan: (plan: AgentActionPlan) => Promise<AgentExecutionResult>;
   onOpenMonitor: () => void;
 }
 
@@ -242,12 +257,21 @@ export function ZettaPetAgent({
   const handleApprovePlan = async (msgId: string, plan: AgentActionPlan) => {
     setExecutingId(msgId);
     try {
-      await onExecutePlan(plan);
+      const result = await onExecutePlan(plan);
+      if (!result.noTxNeeded && !result.txHash) {
+        throw new Error("Transaction did not return a confirmed Sepolia hash.");
+      }
+
       setMessages((prev) =>
         prev.map((m) => (m.id === msgId ? { ...m, plan: null } : m)).concat({
           id: `done-${Date.now()}`,
           role: "assistant",
-          content: `Executed atomically! Your shield has rotated to fresh Vault #${context.activeVaultIndex + 1} with 0 wei left on the burned key.`,
+          content: result.noTxNeeded
+            ? result.detail
+            : result.rotatedToIndex !== undefined && result.rotatedFromIndex !== undefined
+              ? `Confirmed on Sepolia! ${result.title} — atomically rotated Vault #${result.rotatedFromIndex} → fresh Vault #${result.rotatedToIndex} with 0 wei left on the burned key.`
+              : `Confirmed on Sepolia! ${result.title}.`,
+          receipt: result,
         })
       );
     } catch (err) {
@@ -256,7 +280,8 @@ export function ZettaPetAgent({
         {
           id: `fail-${Date.now()}`,
           role: "assistant",
-          content: `Execution halted: ${err instanceof Error ? err.message : "Unknown error"}`,
+          content: `Execution failed (no funds moved): ${err instanceof Error ? err.message : "Unknown error"}`,
+          isError: true,
         },
       ]);
     } finally {
@@ -374,11 +399,50 @@ export function ZettaPetAgent({
                     className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                       msg.role === "user"
                         ? "bg-[#F2C166] text-[#080B12] font-medium rounded-br-sm"
-                        : "bg-[#141C30] border border-white/10 text-[#F1F5F9] rounded-bl-sm"
+                        : msg.isError
+                          ? "bg-rose-500/15 border border-rose-500/40 text-rose-100 rounded-bl-sm"
+                          : "bg-[#141C30] border border-white/10 text-[#F1F5F9] rounded-bl-sm"
                     }`}
                   >
                     {msg.content}
                   </div>
+
+                  {/* Verified On-Chain Transaction Receipt Card */}
+                  {msg.receipt?.txHash && (
+                    <div className="mt-2 w-[92%] p-3.5 rounded-2xl bg-[#0D1A2B] border border-[#7BB6FF]/45 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#C5DFFF] flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 text-[#7BB6FF] shrink-0" />
+                          Confirmed On-Chain
+                        </span>
+                        {msg.receipt.rotatedFromIndex !== undefined &&
+                          msg.receipt.rotatedToIndex !== undefined && (
+                            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[#7BB6FF]/15 text-[#C5DFFF]">
+                              Vault #{msg.receipt.rotatedFromIndex} → #{msg.receipt.rotatedToIndex}
+                            </span>
+                          )}
+                      </div>
+
+                      <div className="text-xs text-[#CBD5E1]">{msg.receipt.detail}</div>
+
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#94A3B8] pt-1 border-t border-white/10">
+                        <span>
+                          tx: {msg.receipt.txHash.slice(0, 10)}…{msg.receipt.txHash.slice(-8)}
+                        </span>
+                        {msg.receipt.gasUsed && <span>{Number(msg.receipt.gasUsed).toLocaleString()} gas</span>}
+                      </div>
+
+                      <a
+                        href={`${ETHERSCAN_SEPOLIA}/tx/${msg.receipt.txHash}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="w-full py-2 px-3 rounded-xl bg-[#F2C166]/15 hover:bg-[#F2C166]/25 border border-[#F2C166]/40 text-[#FAE0A8] hover:text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition"
+                      >
+                        <span>View 1-Tx Proof on Sepolia Etherscan</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  )}
 
                   {/* Live Sepolia Tool Call Traces */}
                   {msg.toolTraces && msg.toolTraces.length > 0 && (
