@@ -51,7 +51,11 @@ export interface GuardrailCheck {
 }
 
 export interface AgentActionPlan {
-  engine: "gemini-2.5-flash" | "openai-gpt-4o-mini" | "deterministic-tool-planner";
+  engine:
+    | "gemini-3.5-flash-lite"
+    | "gemini-3.5-flash"
+    | "openai-gpt-4o-mini"
+    | "deterministic-tool-planner";
   summary: string;
   reasoning: string[];
   action: PlannedToolAction;

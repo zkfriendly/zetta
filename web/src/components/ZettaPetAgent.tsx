@@ -323,7 +323,7 @@ export function ZettaPetAgent({
                   <div className="flex items-center gap-2">
                     <h3 className="text-base font-bold text-white">Alcor</h3>
                     <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[#7BB6FF]/15 text-[#C5DFFF]">
-                      {lastEngine === "gemini-2.5-flash" ? "Gemini 2.5 Flash" : "Live Tool Engine"}
+                      {lastEngine.startsWith("gemini") ? "Gemini 3.5 Flash" : "Live Tool Engine"}
                     </span>
                   </div>
                   <p className="text-xs text-[#94A3B8]">

@@ -41,7 +41,7 @@ async function tryGeminiPlan(prompt: string, ethBalance: number): Promise<LlmStr
   if (!apiKey) return null;
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -128,7 +128,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         enforceAgentPolicy(
           {
-            engine: "gemini-2.5-flash",
+            engine: "gemini-3.5-flash-lite",
             summary: gemini.summary,
             reasoning: Array.isArray(gemini.reasoning) ? gemini.reasoning : [],
             action: gemini.action,

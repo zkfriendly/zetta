@@ -255,10 +255,10 @@ async function executeServerTool(
     return {
       output: { queuedForUserApproval: true, summary },
       proposedPlan: {
-        engine: "gemini-2.5-flash",
+        engine: "gemini-3.5-flash-lite",
         summary,
         reasoning: [
-          "Prepared by Alcor via Gemini 2.5 Flash multi-step tool reasoning.",
+          "Prepared by Alcor via Gemini 3.5 Flash multi-step tool reasoning.",
           "Validated against spend cap, protocol allowlist, and mandatory EIP-7702 burn-and-rotate.",
         ],
         action,
@@ -307,9 +307,11 @@ Rules:
 
   let proposedRaw: Omit<AgentActionPlan, "guardrailChecks" | "policyApproved"> | null = null;
 
-  for (let step = 0; step < 4; step++) {
+  const modelName = "gemini-3.5-flash-lite";
+
+  for (let step = 0; step < 5; step++) {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -330,7 +332,9 @@ Rules:
           role?: string;
           parts?: Array<{
             text?: string;
-            functionCall?: { name: string; args?: Record<string, unknown> };
+            thought?: boolean;
+            thoughtSignature?: string;
+            functionCall?: { id?: string; name: string; args?: Record<string, unknown> };
           }>;
         };
       }>;
@@ -341,6 +345,7 @@ Rules:
 
     if (fnCalls.length === 0) {
       const textReply = parts
+        .filter((p) => !p.thought && Boolean(p.text))
         .map((p) => p.text ?? "")
         .join("\n")
         .trim();
@@ -350,7 +355,7 @@ Rules:
       };
     }
 
-    // Append model's functionCall turn
+    // Preserve raw model parts (including Gemini 3.x thoughtSignature & call id)
     contents.push({ role: "model", parts });
 
     // Execute every requested tool live on Sepolia
@@ -363,6 +368,7 @@ Rules:
       }
       responseParts.push({
         functionResponse: {
+          ...(fc.id ? { id: fc.id } : {}),
           name: fc.name,
           response: toolRes.output,
         },
@@ -403,7 +409,7 @@ export async function POST(req: Request) {
         const llmOut = await runGeminiToolLoop(geminiKey, body, policy, traces);
         if (llmOut) {
           return NextResponse.json({
-            engine: "gemini-2.5-flash",
+            engine: "gemini-3.5-flash-lite",
             reply: llmOut.reply,
             toolTraces: traces,
             plan: llmOut.plan,
