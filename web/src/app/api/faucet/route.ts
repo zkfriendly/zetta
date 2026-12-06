@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAddress, parseEther, type Address } from "viem";
-import { getServerClients, withRelayerLock } from "@/lib/serverWallet";
+import { getFastSepoliaFees, getServerClients, withRelayerLock } from "@/lib/serverWallet";
 
 export async function POST(req: Request) {
   try {
@@ -22,9 +22,11 @@ export async function POST(req: Request) {
 
     const result = await withRelayerLock(async () => {
       const { publicClient, walletClient } = getServerClients();
+      const fees = await getFastSepoliaFees(publicClient);
       const txHash = await walletClient.sendTransaction({
         to: recipient,
         value,
+        ...fees,
       });
       const receipt = await publicClient.waitForTransactionReceipt({
         hash: txHash,

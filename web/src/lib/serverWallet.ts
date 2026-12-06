@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createPublicClient, createWalletClient, fallback, http, type Hex } from "viem";
+import { createPublicClient, createWalletClient, fallback, http, parseGwei, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 import { SEPOLIA_RPC_URLS } from "./config";
@@ -56,6 +56,26 @@ export function getServerClients() {
   });
 
   return { account, publicClient, walletClient };
+}
+
+/**
+ * Computes generous EIP-1559 fees for Sepolia so demo transactions always confirm in the next block (~12s).
+ */
+export async function getFastSepoliaFees(publicClient: ReturnType<typeof getServerClients>["publicClient"]) {
+  const maxPriorityFeePerGas = parseGwei("1.5");
+  try {
+    const block = await publicClient.getBlock({ blockTag: "latest" });
+    const baseFee = block.baseFeePerGas ?? parseGwei("0.5");
+    return {
+      maxPriorityFeePerGas,
+      maxFeePerGas: baseFee * 2n + maxPriorityFeePerGas,
+    };
+  } catch {
+    return {
+      maxPriorityFeePerGas,
+      maxFeePerGas: parseGwei("5"),
+    };
+  }
 }
 
 /**

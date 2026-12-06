@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isAddress, type Address } from "viem";
 import { ZETTA_CONTRACTS } from "@/lib/config";
 import { formatFullEnsName, sanitizeEnsLabel, ZETTA_ENS_RESOLVER_ABI } from "@/lib/ens";
-import { getServerClients, withRelayerLock } from "@/lib/serverWallet";
+import { getFastSepoliaFees, getServerClients, withRelayerLock } from "@/lib/serverWallet";
 
 export async function POST(req: Request) {
   try {
@@ -36,11 +36,13 @@ export async function POST(req: Request) {
         throw new Error(`${formatFullEnsName(cleanLabel)} is already claimed.`);
       }
 
+      const fees = await getFastSepoliaFees(publicClient);
       const txHash = await walletClient.writeContract({
         address: ZETTA_CONTRACTS.ensResolver,
         abi: ZETTA_ENS_RESOLVER_ABI,
         functionName: "registerSubname",
         args: [cleanLabel, initialVault],
+        ...fees,
       });
 
       const receipt = await publicClient.waitForTransactionReceipt({

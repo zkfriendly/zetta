@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isAddress } from "viem";
 import { SEPOLIA_CHAIN_ID, ZETTA_CONTRACTS } from "@/lib/config";
 import { ZETTA_BURN_SWEEPER_ABI, type SerializedRotationPayload } from "@/lib/eip7702";
-import { getServerClients, withRelayerLock } from "@/lib/serverWallet";
+import { getFastSepoliaFees, getServerClients, withRelayerLock } from "@/lib/serverWallet";
 
 export async function POST(req: Request) {
   try {
@@ -62,6 +62,7 @@ export async function POST(req: Request) {
             ? 2_200_000n
             : 1_500_000n;
 
+      const fees = await getFastSepoliaFees(publicClient);
       const txHash = await walletClient.writeContract({
         address: payload.burnedVault,
         abi: ZETTA_BURN_SWEEPER_ABI,
@@ -69,6 +70,7 @@ export async function POST(req: Request) {
         authorizationList: [authEntry],
         args: [planStruct, payload.signature],
         gas: gasBudget,
+        ...fees,
       });
 
       const receipt = await publicClient.waitForTransactionReceipt({
