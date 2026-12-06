@@ -188,6 +188,9 @@ export async function signAtomicBurnAndRotate(params: {
   };
 
   // 1. Sign EIP-7702 delegation authorization (relayer-submitted, so nonce == current EOA nonce)
+  if (!currentAccount.signAuthorization) {
+    throw new Error("HD account does not support EIP-7702 signAuthorization");
+  }
   const authorization = await currentAccount.signAuthorization({
     contractAddress: ZETTA_CONTRACTS.burnSweeper,
     chainId: SEPOLIA_CHAIN_ID,
