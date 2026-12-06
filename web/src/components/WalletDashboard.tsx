@@ -285,10 +285,24 @@ export function WalletDashboard({
    * Core Atomic Burn-and-Rotate Executor (used by Wallet Modals, Alcor Pet & Autonomous DCA Bot)
    */
   const executeAtomicRotation = useCallback(
-    async (params: { calls: EvmCall[]; actionTitle: string; actionDetail: string }) => {
+    async (params: {
+      calls: EvmCall[];
+      actionTitle: string;
+      actionDetail: string;
+      excludeNftIds?: string[];
+      extraSweepTokens?: Address[];
+    }) => {
       const curSession = sessionRef.current;
-      const sweepTokens = getAllSweepTokenAddresses(customTokens);
-      const uniswapPositionIds = positions.map((p) => p.tokenId);
+      const baseSweepTokens = getAllSweepTokenAddresses(customTokens);
+      const sweepMap = new Map<string, Address>();
+      for (const addr of baseSweepTokens) sweepMap.set(addr.toLowerCase(), addr);
+      for (const extra of params.extraSweepTokens ?? []) sweepMap.set(extra.toLowerCase(), extra);
+      const sweepTokens = Array.from(sweepMap.values());
+
+      const excludeSet = new Set(params.excludeNftIds ?? []);
+      const uniswapPositionIds = positions
+        .filter((p) => !excludeSet.has(p.tokenId.toString()))
+        .map((p) => p.tokenId);
 
       const { payload, currentVault, nextVault, nextVaultIndex } = await signAtomicBurnAndRotate({
         mnemonic: curSession.mnemonic,
@@ -751,6 +765,40 @@ export function WalletDashboard({
           gasUsed: exec.gasUsed,
           title: `Minted WETH/${act.pairSymbol} LP NFT`,
           detail: `Zapped ${act.ethAmount} ETH into active range [${tickLower}, ${tickUpper}] in Vault #${exec.toIndex}.`,
+          rotatedFromIndex: exec.fromIndex,
+          rotatedToIndex: exec.toIndex,
+        };
+      }
+
+      if (act.kind === "verified_calls") {
+        if (!act.simulatedOnSepolia || act.calls.length === 0) {
+          throw new Error("Blocked: universal call bundle did not pass live Sepolia EVM dry-run.");
+        }
+        const calls: EvmCall[] = act.calls.map((c) => ({
+          target: c.target,
+          value: BigInt(c.valueWei),
+          data: c.data,
+        }));
+        const exec = await executeAtomicRotation({
+          calls,
+          actionTitle: `Alcor: ${plan.summary}`,
+          actionDetail: `Executed ${calls.length} Sepolia-simulated call(s) & rotated to Vault #${curSession.vaultIndex + 1}`,
+          excludeNftIds: act.excludeNftIds,
+          extraSweepTokens: act.extraSweepTokens,
+        });
+        pushFeed({
+          level: "success",
+          agentName: "Alcor",
+          title: plan.summary,
+          detail: `Executed ${calls.length} ABI-verified call(s) atomically & rotated to Vault #${exec.toIndex}.`,
+          txHash: exec.txHash,
+        });
+        return {
+          txHash: exec.txHash,
+          blockNumber: exec.blockNumber,
+          gasUsed: exec.gasUsed,
+          title: plan.summary,
+          detail: `Executed ${calls.length} verified call(s) + swept all remaining coins/NFTs/ETH & ENSv2 to Vault #${exec.toIndex}.`,
           rotatedFromIndex: exec.fromIndex,
           rotatedToIndex: exec.toIndex,
         };
@@ -1370,9 +1418,11 @@ export function WalletDashboard({
         context={{
           ensName: fullEnsName,
           activeVault: activeVaultAddress,
+          nextVault: nextVaultAddress,
           activeVaultIndex: session.vaultIndex,
           ethBalance: ethBalanceNum,
           positionsCount: positions.length,
+          positionIds: positions.map((p) => p.tokenId.toString()),
           exposedBurnedCount: exposedBurnedVaults.length,
         }}
         onExecutePlan={executeAgentPlan}

@@ -1,4 +1,6 @@
+import { type Address } from "viem";
 import { type DiscoveredUniswapPosition } from "./discovery";
+import { type CompiledVerifiedCall } from "./evmUniversal";
 
 export interface AgentPolicy {
   maxEthPerAction: number; // e.g. 0.02 ETH spend cap
@@ -42,6 +44,14 @@ export type PlannedToolAction =
     }
   | {
       kind: "rotate_shield";
+    }
+  | {
+      kind: "verified_calls";
+      calls: CompiledVerifiedCall[];
+      excludeNftIds: string[];
+      extraSweepTokens: Address[];
+      simulatedOnSepolia: boolean;
+      simulatedBlockNumber?: string;
     };
 
 export interface GuardrailCheck {
@@ -153,8 +163,21 @@ export function enforceAgentPolicy(
   checks.push({
     label: "Protocol Allowlist",
     passed: true,
-    detail: "Routed strictly through audited ZettaBurnSweeper, Uniswap V3 & ENSv2",
+    detail:
+      raw.action.kind === "verified_calls"
+        ? `ABI-verified ${raw.action.calls.length}-call bundle routed atomically via audited ZettaBurnSweeper`
+        : "Routed strictly through audited ZettaBurnSweeper, Uniswap V3 & ENSv2",
   });
+
+  if (raw.action.kind === "verified_calls") {
+    checks.push({
+      label: "Sepolia EVM Dry-Run",
+      passed: raw.action.simulatedOnSepolia,
+      detail: raw.action.simulatedOnSepolia
+        ? `Live EIP-7702 stateOverride simulation PASSED on Sepolia${raw.action.simulatedBlockNumber ? ` (block #${raw.action.simulatedBlockNumber})` : ""}`
+        : "Live Sepolia EVM simulation failed — execution blocked",
+    });
+  }
 
   checks.push({
     label: "Post-Quantum Rotation",

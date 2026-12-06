@@ -146,9 +146,11 @@ interface ZettaPetAgentProps {
   context: {
     ensName: string;
     activeVault: string;
+    nextVault: string;
     activeVaultIndex: number;
     ethBalance: number;
     positionsCount: number;
+    positionIds: string[];
     exposedBurnedCount: number;
   };
   onExecutePlan: (plan: AgentActionPlan) => Promise<AgentExecutionResult>;
@@ -157,9 +159,9 @@ interface ZettaPetAgentProps {
 
 const PET_QUICK_PROMPTS = [
   "Swap 0.005 ETH to UNI",
+  "Wrap 0.002 ETH to WETH",
+  "Claim fees or close my LP",
   "Check demoagent.zetta.eth",
-  "Zap 0.01 ETH into WETH/UNI LP",
-  "Pay zetta.eth 0.002 ETH",
 ];
 
 export function ZettaPetAgent({
@@ -492,6 +494,62 @@ export function ZettaPetAgent({
                           </div>
                         ))}
                       </div>
+
+                      {/* Review-Before-Settle Decoded Call Inspector for Universal Verified Bundles */}
+                      {msg.plan.action.kind === "verified_calls" && (
+                        <div className="p-3 rounded-xl bg-[#090D18] border border-white/10 space-y-2">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                            <span className="text-[#FAE0A8] font-semibold">
+                              Verified Atomic Call Stack ({msg.plan.action.calls.length} + PQ Sweep)
+                            </span>
+                            {msg.plan.action.simulatedBlockNumber && (
+                              <span className="text-[#7BB6FF]">
+                                Dry-run #{msg.plan.action.simulatedBlockNumber} ✓
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="space-y-1.5">
+                            {msg.plan.action.calls.map((c, idx) => (
+                              <div
+                                key={`${c.target}-${idx}`}
+                                className="p-2 rounded-lg bg-[#101728] border border-white/6 text-xs space-y-1"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-semibold text-white">
+                                    {idx + 1}. {c.description}
+                                  </span>
+                                  {Number(c.valueEth) > 0 && (
+                                    <span className="font-mono text-[#FAE0A8] shrink-0">
+                                      {c.valueEth} ETH
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="font-mono text-[11px] text-[#94A3B8] truncate">
+                                  {c.functionSignature}
+                                </div>
+                                <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-[#64748B]">
+                                  <a
+                                    href={`${ETHERSCAN_SEPOLIA}/address/${c.target}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="hover:text-[#C5DFFF] flex items-center gap-1"
+                                  >
+                                    {c.target.slice(0, 8)}…{c.target.slice(-6)}
+                                    <ExternalLink className="w-3 h-3" />
+                                  </a>
+                                  <span>selector: {c.selector}</span>
+                                </div>
+                              </div>
+                            ))}
+
+                            <div className="px-2 py-1.5 rounded-lg bg-[#7BB6FF]/10 border border-[#7BB6FF]/25 text-[11px] font-mono text-[#C5DFFF]">
+                              + Auto Post-Quantum Sweep: all ERC-20s, unburned NFTs, ENSv2 &amp; 100%
+                              ETH → Vault #{context.activeVaultIndex + 1} (0 wei left)
+                            </div>
+                          </div>
+                        </div>
+                      )}
 
                       <button
                         type="button"

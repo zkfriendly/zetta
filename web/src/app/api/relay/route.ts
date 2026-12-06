@@ -62,7 +62,7 @@ export async function POST(req: Request) {
       };
 
       const gasBudget =
-        planStruct.calls.length >= 4
+        planStruct.calls.length >= 3
           ? 6_000_000n
           : planStruct.calls.length >= 2 || planStruct.nftIds.length > 0
             ? 3_000_000n

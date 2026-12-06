@@ -8,9 +8,15 @@ import {
   type AgentPolicy,
   type PlannedToolAction,
 } from "@/lib/agentCore";
-import { FAMOUS_UNISWAP_TOKENS, ZETTA_CONTRACTS } from "@/lib/config";
+import { FAMOUS_UNISWAP_TOKENS, UNISWAP_SEPOLIA, ZETTA_CONTRACTS } from "@/lib/config";
 import { discoverCoins, discoverUniswapPositions } from "@/lib/discovery";
 import { resolveEnsViaUniversalResolver } from "@/lib/ens";
+import {
+  compileAndSimulateAtomicBundle,
+  inspectSepoliaContract,
+  readSepoliaContract,
+  type RawCallSpec,
+} from "@/lib/evmUniversal";
 import { createSepoliaClient } from "@/lib/hdWallet";
 import { loadServerEnv } from "@/lib/serverWallet";
 import { getUniswapV3Quote } from "@/lib/uniswap";
@@ -32,9 +38,11 @@ interface ChatRequest {
   context?: {
     ensName?: string;
     activeVault?: string;
+    nextVault?: string;
     activeVaultIndex?: number;
     ethBalance?: number;
     positionsCount?: number;
+    positionIds?: string[];
     exposedBurnedCount?: number;
   };
   policy?: Partial<AgentPolicy>;
@@ -82,9 +90,77 @@ const GEMINI_TOOLS = [
         },
       },
       {
+        name: "inspect_contract",
+        description:
+          "Discovers the verified Solidity ABI & callable functions of ANY Sepolia smart contract (accepts 0x address or alias like 'NonfungiblePositionManager', 'SwapRouter02', 'WETH', 'USDC', 'UNI', 'LINK', 'DAI'). Call this before calling unfamiliar contracts.",
+        parameters: {
+          type: "OBJECT",
+          properties: {
+            contract: {
+              type: "STRING",
+              description: "Contract 0x address or alias (e.g. 'NonfungiblePositionManager', 'WETH', or '0x...')",
+            },
+          },
+          required: ["contract"],
+        },
+      },
+      {
+        name: "read_contract",
+        description:
+          "Executes ANY read-only (view/pure) Solidity function on ANY Sepolia smart contract via viem and returns exact on-chain values.",
+        parameters: {
+          type: "OBJECT",
+          properties: {
+            address: {
+              type: "STRING",
+              description: "Contract 0x address or alias (e.g. 'NonfungiblePositionManager', 'WETH', 'USDC')",
+            },
+            functionSignature: {
+              type: "STRING",
+              description: "Full Solidity signature including return types, e.g. 'function balanceOf(address owner) view returns (uint256)'",
+            },
+            argsJson: {
+              type: "STRING",
+              description: "JSON array of arguments (supports '{{ACTIVE_VAULT}}' and '{{NEXT_VAULT}}'), e.g. '[\"{{ACTIVE_VAULT}}\"]'",
+            },
+          },
+          required: ["address", "functionSignature"],
+        },
+      },
+      {
+        name: "compile_and_simulate_calls",
+        description:
+          "UNIVERSAL VERIFIABLE TRANSACTION TOOL: ABI-encodes ANY sequence of Sepolia smart contract calls (close/collect/burn Uniswap V3 LP positions, wrap/unwrap WETH, approve/transfer ERC-20 or ERC-721, multi-step DeFi combos, or interacting with ANY Sepolia contract) AND runs a LIVE EIP-7702 dry-run simulation on Sepolia through ZettaBurnSweeper.executeAndRotate. Only succeeds if the live Sepolia EVM dry-run passes with zero revert! If it reverts, inspect the exact error returned and fix/re-simulate.",
+        parameters: {
+          type: "OBJECT",
+          properties: {
+            summary: {
+              type: "STRING",
+              description: "Short human-readable summary of the entire atomic transaction",
+            },
+            callsJson: {
+              type: "STRING",
+              description:
+                "JSON array of call objects: [{description, target, functionSignature, args, valueEth}]. Supports placeholders inside args: '{{ACTIVE_VAULT}}', '{{NEXT_VAULT}}', '{{DEADLINE}}', '{{UINT128_MAX}}', '{{UINT256_MAX}}'. For plain ETH transfer omit functionSignature and set valueEth.",
+            },
+            excludeNftIdsJson: {
+              type: "STRING",
+              description:
+                "Optional JSON array of Uniswap LP NFT tokenId strings that are burned or transferred away by these calls (e.g. '[\"235388\"]') so ZettaBurnSweeper does not attempt to migrate a burned NFT.",
+            },
+            extraSweepTokensJson: {
+              type: "STRING",
+              description:
+                "Optional JSON array of additional ERC-20 token 0x addresses to sweep into the next quantum-safe vault.",
+            },
+          },
+          required: ["summary", "callsJson"],
+        },
+      },
+      {
         name: "propose_atomic_action",
         description:
-          "Proposes a single atomic EIP-7702 burn-and-rotate transaction for the user to approve and execute. Call this whenever the user asks to swap, add LP, send/pay, rotate, or audit/rescue vaults.",
+          "Shortcut tool for standard Zetta actions: simple Uniswap swap, 1-click ETH→LP zap mint, ETH/ERC-20 send, manual shield rotate, or stranded burned-vault rescue. For EVERYTHING ELSE (closing LP, claiming LP fees, wrapping/unwrapping WETH, multi-step combos, or any custom smart contract), use compile_and_simulate_calls instead!",
         parameters: {
           type: "OBJECT",
           properties: {
@@ -115,9 +191,10 @@ async function executeServerTool(
   name: string,
   args: Record<string, unknown>,
   traces: ToolTraceItem[],
-  exposedBurnedCount = 0
+  ctx: NonNullable<ChatRequest["context"]> = {}
 ): Promise<{ output: Record<string, unknown>; proposedPlan?: Omit<AgentActionPlan, "guardrailChecks" | "policyApproved"> }> {
   const client = createSepoliaClient();
+  const exposedBurnedCount = Number(ctx.exposedBurnedCount ?? 0);
 
   if (name === "quote_uniswap_swap") {
     const tokenInSym = String(args.tokenIn ?? "ETH").toUpperCase();
@@ -201,15 +278,173 @@ async function executeServerTool(
     return {
       output: {
         address: addr,
-        coins: coins.filter((c) => c.balance > 0n).map((c) => ({ symbol: c.token.symbol, balance: c.formatted })),
+        coins: coins
+          .filter((c) => c.balance > 0n)
+          .map((c) => ({
+            symbol: c.token.symbol,
+            address: c.token.address,
+            decimals: c.token.decimals,
+            balance: c.formatted,
+            balanceRaw: c.balance.toString(),
+          })),
         lpPositions: positions.map((p) => ({
           tokenId: p.tokenId.toString(),
           pair: `${p.token0Symbol}/${p.token1Symbol}`,
+          token0Address: p.token0Address,
+          token1Address: p.token1Address,
+          token0Symbol: p.token0Symbol,
+          token1Symbol: p.token1Symbol,
           fee: p.fee,
+          liquidity: p.liquidity.toString(),
+          tokensOwed0: p.tokensOwed0.toString(),
+          tokensOwed1: p.tokensOwed1.toString(),
           inRange: p.inRange,
           tickRange: [p.tickLower, p.tickUpper],
           currentTick: p.currentTick,
+          poolAddress: p.poolAddress,
         })),
+      },
+    };
+  }
+
+  if (name === "inspect_contract") {
+    const target = String(args.contract ?? "").trim();
+    const info = await inspectSepoliaContract(target);
+    traces.push({
+      tool: name,
+      args: { contract: target },
+      resultSummary: info.found
+        ? `${info.name} (${info.address?.slice(0, 8)}…) · ${info.signatures?.length ?? 0} functions`
+        : info.error || "Not found",
+    });
+    return { output: info as Record<string, unknown> };
+  }
+
+  if (name === "read_contract") {
+    const address = String(args.address ?? "").trim();
+    const functionSignature = String(args.functionSignature ?? "").trim();
+    let parsedArgs: unknown[] = [];
+    if (args.argsJson) {
+      try {
+        const raw = JSON.parse(String(args.argsJson));
+        if (Array.isArray(raw)) parsedArgs = raw;
+      } catch {
+        const err = { ok: false, error: "argsJson must be a valid JSON array" };
+        traces.push({ tool: name, args: { address }, resultSummary: err.error });
+        return { output: err };
+      }
+    }
+    const res = await readSepoliaContract({
+      address,
+      functionSignature,
+      args: parsedArgs,
+      activeVault: ctx.activeVault && isAddress(ctx.activeVault) ? (ctx.activeVault as Address) : undefined,
+      nextVault: ctx.nextVault && isAddress(ctx.nextVault) ? (ctx.nextVault as Address) : undefined,
+    });
+    traces.push({
+      tool: name,
+      args: { address, fn: functionSignature.slice(0, 48) },
+      resultSummary: res.ok
+        ? `Result: ${JSON.stringify(res.result).slice(0, 110)}`
+        : `Read error: ${res.error}`,
+    });
+    return { output: res as Record<string, unknown> };
+  }
+
+  if (name === "compile_and_simulate_calls") {
+    const summary = String(args.summary ?? "Execute Verified Atomic Call Bundle").trim();
+    if (!ctx.activeVault || !isAddress(ctx.activeVault) || !ctx.nextVault || !isAddress(ctx.nextVault)) {
+      const err = { ok: false, error: "Wallet activeVault/nextVault context unavailable for live simulation." };
+      traces.push({ tool: name, args: { summary }, resultSummary: err.error });
+      return { output: err };
+    }
+
+    const cleanJson = (s: unknown) =>
+      String(s ?? "")
+        .replace(/&#10;/g, "\n")
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, "&")
+        .trim();
+
+    let rawCalls: RawCallSpec[] = [];
+    let excludeNftIds: string[] = [];
+    let extraSweepTokens: string[] = [];
+    try {
+      rawCalls = JSON.parse(cleanJson(args.callsJson) || "[]") as RawCallSpec[];
+      if (args.excludeNftIdsJson) {
+        const ex = JSON.parse(cleanJson(args.excludeNftIdsJson));
+        if (Array.isArray(ex)) excludeNftIds = ex.map(String);
+      }
+      if (args.extraSweepTokensJson) {
+        const sw = JSON.parse(cleanJson(args.extraSweepTokensJson));
+        if (Array.isArray(sw)) extraSweepTokens = sw.map(String);
+      }
+    } catch (e) {
+      const err = {
+        ok: false,
+        error: `Invalid JSON parameter: ${e instanceof Error ? e.message : "parse error"}`,
+      };
+      traces.push({ tool: name, args: { summary }, resultSummary: err.error });
+      return { output: err };
+    }
+
+    const sim = await compileAndSimulateAtomicBundle({
+      calls: rawCalls,
+      activeVault: ctx.activeVault as Address,
+      nextVault: ctx.nextVault as Address,
+      ensName: ctx.ensName,
+      heldNftIds: ctx.positionIds ?? [],
+      excludeNftIds,
+      extraSweepTokens,
+    });
+
+    if (!sim.ok) {
+      traces.push({
+        tool: name,
+        args: { calls: String(rawCalls.length) },
+        resultSummary: `Dry-run reverted: ${sim.error}`,
+      });
+      return {
+        output: {
+          simulationPassed: false,
+          error: sim.error,
+          hint: "Inspect the revert reason, verify token balances/allowances/liquidity/excludeNftIds using read_contract or inspect_contract, and re-run compile_and_simulate_calls.",
+        },
+      };
+    }
+
+    traces.push({
+      tool: name,
+      args: { calls: String(sim.compiledCalls.length) },
+      resultSummary: `Sepolia EIP-7702 Dry-Run PASSED ✓ (${sim.compiledCalls.length} call${sim.compiledCalls.length === 1 ? "" : "s"}, block #${sim.simulatedBlockNumber ?? "latest"})`,
+    });
+
+    return {
+      output: {
+        simulationPassed: true,
+        executedOnChain: false,
+        queuedForUserApproval: true,
+        simulatedBlockNumber: sim.simulatedBlockNumber,
+        callCount: sim.compiledCalls.length,
+        totalEthValue: sim.totalEthValue,
+        note: "Live Sepolia EIP-7702 simulation PASSED! Waiting for user to click Approve & Execute in the wallet UI.",
+      },
+      proposedPlan: {
+        engine: "gemini-3.5-flash-lite",
+        summary,
+        reasoning: [
+          `Compiled ${sim.compiledCalls.length} ABI-verified Sepolia call(s) via viem.`,
+          `Live Sepolia EIP-7702 dry-run PASSED at block #${sim.simulatedBlockNumber ?? "latest"} (including full ERC-20 sweep, NFT migration, ENSv2 rotation & 0-wei ETH sweep).`,
+        ],
+        action: {
+          kind: "verified_calls",
+          calls: sim.compiledCalls,
+          excludeNftIds: sim.excludeNftIds,
+          extraSweepTokens: sim.extraSweepTokens,
+          simulatedOnSepolia: true,
+          simulatedBlockNumber: sim.simulatedBlockNumber,
+        },
+        estimatedEthSpend: sim.totalEthValue,
       },
     };
   }
@@ -315,22 +550,40 @@ async function runGeminiToolLoop(
   const ctx = reqBody.context ?? {};
   const ethBal = Number(ctx.ethBalance ?? 0);
 
-  const systemInstruction = `You are Alcor, the friendly, sharp binary-star pet agent inside Zetta — a post-quantum rotating Ethereum wallet on Sepolia (EIP-7702 + ENSv2 + Uniswap V3).
+  const systemInstruction = `You are Alcor, the universal post-quantum DeFi & smart-contract agent inside Zetta on Ethereum Sepolia (EIP-7702 + ENSv2 + Uniswap V3).
 User wallet context:
 - ENSv2 Name: ${ctx.ensName || "unregistered"}
-- Active Hidden Vault #${ctx.activeVaultIndex ?? 0}: ${ctx.activeVault || "unknown"} (Nonce 0, public key hidden)
+- Active Hidden Vault #${ctx.activeVaultIndex ?? 0} ({{ACTIVE_VAULT}}): ${ctx.activeVault || "unknown"} (Nonce 0, public key hidden)
+- Next Hidden Vault #${(ctx.activeVaultIndex ?? 0) + 1} ({{NEXT_VAULT}}): ${ctx.nextVault || "unknown"} (Nonce 0, destination of atomic rotation)
 - ETH Balance: ${ethBal.toFixed(5)} ETH
-- Uniswap V3 LP Positions: ${ctx.positionsCount ?? 0}
+- Uniswap V3 LP Positions (${ctx.positionsCount ?? 0}): ${(ctx.positionIds ?? []).join(", ") || "none"}
 - Burned Vaults with Stranded ETH: ${ctx.exposedBurnedCount ?? 0}
 - Policy Max Spend: ${policy.maxEthPerAction} ETH
-- ZettaBurnSweeper: ${ZETTA_CONTRACTS.burnSweeper}
+- Sepolia Protocol Addresses:
+  - NonfungiblePositionManager: ${UNISWAP_SEPOLIA.positionManager}
+  - SwapRouter02: ${UNISWAP_SEPOLIA.swapRouter02}
+  - WETH9: ${UNISWAP_SEPOLIA.weth}
+  - ZettaBurnSweeper: ${ZETTA_CONTRACTS.burnSweeper} (automatically sweeps ALL remaining ERC-20s, unburned NFTs, ENSv2, and 100% ETH to {{NEXT_VAULT}} after your calls!)
 
-Rules:
-1. Always call real tools (quote_uniswap_swap, resolve_zetta_agent, get_agent_portfolio) to gather live Sepolia data before answering factual questions or quoting prices.
-2. Whenever the user wants to execute a swap, LP mint, send/pay, or rotate, call propose_atomic_action so the wallet UI renders the guardrail-verified 1-click "Approve & Execute" button.
-3. Only call propose_atomic_action with kind "audit_and_rescue" when "Burned Vaults with Stranded ETH" > 0. If it is 0, simply run get_agent_portfolio / resolve_zetta_agent and report that no rescue tx is needed.
-4. CRITICAL: You NEVER broadcast transactions yourself. propose_atomic_action ONLY queues a card waiting for the user to click "Approve & Execute". Never claim a transaction has already succeeded, executed, or confirmed on-chain, and never fabricate addresses, quotes, or tx hashes.
-5. Keep replies crisp, warm, and concise (2-4 sentences).`;
+UNIVERSAL CAPABILITY RULES:
+1. You CAN execute ANY valid Ethereum Sepolia transaction or multi-step DeFi workflow atomically with full Post-Quantum Burn-and-Rotate! NEVER say "I cannot close LP / claim fees / interact with that contract" — instead inspect it, read live state, compile & live-simulate it via compile_and_simulate_calls!
+2. Use propose_atomic_action ONLY for standard shortcuts (simple swap, 1-click ETH→LP zap mint, ETH/ERC-20 send, rotate_shield, or audit_and_rescue when stranded > 0).
+3. For EVERYTHING ELSE — including closing/withdrawing Uniswap V3 LP positions, claiming LP fees, increasing liquidity, wrapping/unwrapping WETH, transferring NFTs, ERC-20 approvals, multi-step combos (e.g. close LP + swap + unwrap), or interacting with ANY Sepolia smart contract:
+   - First call get_agent_portfolio and/or inspect_contract + read_contract to get exact live on-chain numbers (e.g. exact uint128 liquidity, token addresses, balances, allowances).
+   - Then call compile_and_simulate_calls with clean Solidity functionSignatures and args (use placeholders "{{ACTIVE_VAULT}}", "{{NEXT_VAULT}}", "{{DEADLINE}}", "{{UINT128_MAX}}").
+   - Examples for Uniswap V3 LP (target: "${UNISWAP_SEPOLIA.positionManager}"):
+     * Claim fees only: 1 call to "function collect((uint256 tokenId, address recipient, uint128 amount0Max, uint128 amount1Max) params)" with args [{"tokenId":"<id>","recipient":"{{NEXT_VAULT}}","amount0Max":"{{UINT128_MAX}}","amount1Max":"{{UINT128_MAX}}"}].
+     * Close LP completely (withdraw 100% + collect + burn NFT): 3 calls:
+       1) decreaseLiquidity((uint256 tokenId, uint128 liquidity, uint256 amount0Min, uint256 amount1Min, uint256 deadline) params) with exact liquidity from get_agent_portfolio & amount0Min="0", amount1Min="0", deadline="{{DEADLINE}}"
+       2) collect((uint256 tokenId, address recipient, uint128 amount0Max, uint128 amount1Max) params) with recipient="{{NEXT_VAULT}}" (or "{{ACTIVE_VAULT}}" if a subsequent call in the same bundle unwraps WETH or swaps the collected tokens!), amount0Max="{{UINT128_MAX}}", amount1Max="{{UINT128_MAX}}"
+       3) burn(uint256 tokenId) with ["<id>"]
+       AND pass excludeNftIdsJson='["<id>"]' so ZettaBurnSweeper does not try to migrate the burned NFT!
+     * Wrap ETH → WETH: target "${UNISWAP_SEPOLIA.weth}", functionSignature "function deposit() payable", args [], valueEth "<amount>".
+     * Unwrap WETH → ETH: target "${UNISWAP_SEPOLIA.weth}", functionSignature "function withdraw(uint256 wad)", args ["<exact_wei>"].
+   - If compile_and_simulate_calls reverts on Sepolia, read the exact revert reason, diagnose/fix it (e.g. add approve, check exact balanceRaw/liquidity, pass excludeNftIdsJson), and re-simulate until simulationPassed is true!
+4. Only call propose_atomic_action(kind: "audit_and_rescue") when "Burned Vaults with Stranded ETH" > 0.
+5. CRITICAL: You NEVER broadcast transactions yourself. Tools only prepare & live-simulate a bundle waiting for the user to click "Approve & Execute". Never claim a transaction has already executed or confirmed on-chain, and never fabricate addresses, quotes, or tx hashes.
+6. Keep replies crisp, warm, and concise (2-4 sentences).`;
 
   const contents: Array<Record<string, unknown>> = [
     ...(reqBody.history ?? []).slice(-6).map((m) => ({
@@ -344,7 +597,7 @@ Rules:
 
   const modelName = "gemini-3.5-flash-lite";
 
-  for (let step = 0; step < 5; step++) {
+  for (let step = 0; step < 8; step++) {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
       {
@@ -379,13 +632,16 @@ Rules:
     const fnCalls = parts.filter((p) => Boolean(p.functionCall));
 
     if (fnCalls.length === 0) {
-      const textReply = parts
+      const rawTextReply = parts
         .filter((p) => !p.thought && Boolean(p.text))
         .map((p) => p.text ?? "")
         .join("\n")
         .trim();
+      const textReply = rawTextReply
+        .replaceAll("{{ACTIVE_VAULT}}", ctx.activeVault ? `${ctx.activeVault.slice(0, 8)}…${ctx.activeVault.slice(-6)}` : "your active vault")
+        .replaceAll("{{NEXT_VAULT}}", ctx.nextVault ? `${ctx.nextVault.slice(0, 8)}…${ctx.nextVault.slice(-6)}` : "your next vault");
       return {
-        reply: textReply || "Done! Check the plan below to execute atomically.",
+        reply: textReply || "Done! Check the verified call stack below to execute atomically.",
         plan: proposedRaw ? enforceAgentPolicy(proposedRaw, policy, ethBal) : null,
       };
     }
@@ -397,12 +653,7 @@ Rules:
     const responseParts: Array<Record<string, unknown>> = [];
     for (const part of fnCalls) {
       const fc = part.functionCall!;
-      const toolRes = await executeServerTool(
-        fc.name,
-        fc.args ?? {},
-        traces,
-        Number(ctx.exposedBurnedCount ?? 0)
-      );
+      const toolRes = await executeServerTool(fc.name, fc.args ?? {}, traces, ctx);
       if (toolRes.proposedPlan) {
         proposedRaw = toolRes.proposedPlan;
       }
