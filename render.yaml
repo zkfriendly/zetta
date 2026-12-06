@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: zetta-wallet
+    runtime: node
+    plan: free
+    rootDir: web
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PRIVATE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

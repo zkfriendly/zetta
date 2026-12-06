@@ -5,7 +5,9 @@ import { ENS_SEPOLIA, SEPOLIA_CHAIN_ID, UNISWAP_SEPOLIA, ZETTA_CONTRACTS } from 
  * Standard A2A Agent Discovery Card at `/.well-known/agent.json`.
  */
 export async function GET(req: Request) {
-  const origin = new URL(req.url).origin;
+  const fwdHost = req.headers.get("x-forwarded-host");
+  const fwdProto = req.headers.get("x-forwarded-proto") || "https";
+  const origin = fwdHost ? `${fwdProto}://${fwdHost}` : new URL(req.url).origin;
 
   return NextResponse.json({
     name: "Zetta — Binary Post-Quantum Vault Agent",

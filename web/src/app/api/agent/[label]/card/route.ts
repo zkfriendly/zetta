@@ -42,7 +42,9 @@ export async function GET(
 
     const codeLength = !code || code === "0x" ? 0 : (code.length - 2) / 2;
     const pubKeyExposed = nonce > 0 || codeLength > 0;
-    const origin = new URL(req.url).origin;
+    const fwdHost = req.headers.get("x-forwarded-host");
+    const fwdProto = req.headers.get("x-forwarded-proto") || "https";
+    const origin = fwdHost ? `${fwdProto}://${fwdHost}` : new URL(req.url).origin;
 
     return NextResponse.json({
       schema: "zetta.agent-card.v1",
