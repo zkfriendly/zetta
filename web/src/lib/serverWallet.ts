@@ -5,42 +5,57 @@ import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 import { SEPOLIA_RPC_URLS } from "./config";
 
-let cachedPrivateKey: Hex | null = null;
+const envCache = new Map<string, string | null>();
 let relayerQueue: Promise<unknown> = Promise.resolve();
 
-function loadPrivateKey(): Hex {
-  if (cachedPrivateKey) return cachedPrivateKey;
+/**
+ * Loads an environment variable from process.env first (Vercel / Railway / Fly / Docker),
+ * falling back to ./.env or workspace root ../.env for seamless local dev.
+ */
+export function loadServerEnv(name: string): string | null {
+  const direct = process.env[name]?.trim();
+  if (direct) return direct;
+  if (envCache.has(name)) return envCache.get(name) ?? null;
 
-  const envKey = process.env.PRIVATE_KEY?.trim();
-  if (envKey && /^0x[0-9a-fA-F]{64}$/.test(envKey)) {
-    cachedPrivateKey = envKey as Hex;
-    return cachedPrivateKey;
-  }
-
-  // Fallback: read PRIVATE_KEY from workspace root ../.env or ./.env
   const candidates = [
     path.resolve(process.cwd(), ".env"),
     path.resolve(process.cwd(), "../.env"),
   ];
 
+  const pattern = new RegExp(`^${name}\\s*=\\s*(.+)$`, "m");
   for (const filePath of candidates) {
     if (fs.existsSync(filePath)) {
       const content = fs.readFileSync(filePath, "utf8");
-      const match = content.match(/^PRIVATE_KEY\s*=\s*(0x[0-9a-fA-F]{64})/m);
-      if (match) {
-        cachedPrivateKey = match[1] as Hex;
-        return cachedPrivateKey;
+      const match = content.match(pattern);
+      if (match && match[1].trim()) {
+        const cleaned = match[1].trim().replace(/^["']|["']$/g, "");
+        envCache.set(name, cleaned);
+        return cleaned;
       }
     }
   }
 
+  envCache.set(name, null);
+  return null;
+}
+
+function loadPrivateKey(): Hex {
+  const key = loadServerEnv("PRIVATE_KEY");
+  if (key && /^0x[0-9a-fA-F]{64}$/.test(key)) {
+    return key as Hex;
+  }
   throw new Error("PRIVATE_KEY not found in environment or .env file");
+}
+
+export function getServerRpcUrls(): string[] {
+  const custom = loadServerEnv("SEPOLIA_RPC_URL");
+  return [...(custom ? [custom] : []), ...SEPOLIA_RPC_URLS];
 }
 
 export function getServerClients() {
   const account = privateKeyToAccount(loadPrivateKey());
   const transport = fallback(
-    SEPOLIA_RPC_URLS.map((url) => http(url, { timeout: 25_000, retryCount: 2 })),
+    getServerRpcUrls().map((url) => http(url, { timeout: 25_000, retryCount: 2 })),
     { rank: false }
   );
 
@@ -61,7 +76,9 @@ export function getServerClients() {
 /**
  * Computes generous EIP-1559 fees for Sepolia so demo transactions always confirm in the next block (~12s).
  */
-export async function getFastSepoliaFees(publicClient: ReturnType<typeof getServerClients>["publicClient"]) {
+export async function getFastSepoliaFees(
+  publicClient: ReturnType<typeof getServerClients>["publicClient"]
+) {
   const maxPriorityFeePerGas = parseGwei("1.5");
   try {
     const block = await publicClient.getBlock({ blockTag: "latest" });

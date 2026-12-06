@@ -108,7 +108,8 @@ export interface SerializedAuthorization {
 
 export interface SerializedRotationPayload {
   burnedVault: Address;
-  authorization: SerializedAuthorization;
+  authorization?: SerializedAuthorization;
+  isRescue?: boolean;
   plan: {
     calls: { target: Address; value: string; data: Hex }[];
     sweepTokens: Address[];
@@ -136,28 +137,42 @@ export function hashRotationPlan(plan: RotationPlan): Hex {
 export async function signAtomicBurnAndRotate(params: {
   mnemonic: string;
   currentVaultIndex: number;
+  targetVaultIndex?: number;
   calls: EvmCall[];
   sweepTokens: Address[];
   uniswapPositionIds: bigint[];
   ensLabel?: string;
+  isRescue?: boolean;
 }): Promise<{
   payload: SerializedRotationPayload;
   currentVault: Address;
   nextVault: Address;
   nextVaultIndex: number;
 }> {
-  const { mnemonic, currentVaultIndex, calls, sweepTokens, uniswapPositionIds, ensLabel } = params;
-  const nextVaultIndex = currentVaultIndex + 1;
+  const {
+    mnemonic,
+    currentVaultIndex,
+    targetVaultIndex,
+    calls,
+    sweepTokens,
+    uniswapPositionIds,
+    ensLabel,
+    isRescue = false,
+  } = params;
+  const nextVaultIndex = targetVaultIndex ?? currentVaultIndex + 1;
 
   const currentAccount = deriveVaultAccount(mnemonic, currentVaultIndex);
   const nextAccount = deriveVaultAccount(mnemonic, nextVaultIndex);
   const client = createSepoliaClient();
 
-  // Check current EOA nonce & ZettaBurnSweeper rotationNonce (0 for every fresh vault!)
   const [eoaNonce, currentCode] = await Promise.all([
     client.getTransactionCount({ address: currentAccount.address }),
     client.getCode({ address: currentAccount.address }),
   ]);
+
+  const expectedDelegation = `0xef0100${ZETTA_CONTRACTS.burnSweeper.slice(2).toLowerCase()}`;
+  const alreadyDelegated =
+    Boolean(currentCode) && currentCode?.toLowerCase() === expectedDelegation;
 
   let rotationNonce = 0n;
   if (currentCode && currentCode !== "0x") {
@@ -173,29 +188,46 @@ export async function signAtomicBurnAndRotate(params: {
   }
 
   const deadline = BigInt(Math.floor(Date.now() / 1000) + 600);
-  const ensLabelHash = ensLabel ? computeLabelHash(ensLabel) : ("0x0000000000000000000000000000000000000000000000000000000000000000" as Hex);
+  const ensLabelHash =
+    ensLabel && !isRescue
+      ? computeLabelHash(ensLabel)
+      : ("0x0000000000000000000000000000000000000000000000000000000000000000" as Hex);
 
   const plan: RotationPlan = {
     calls,
     sweepTokens,
     nftContracts: uniswapPositionIds.map(() => UNISWAP_SEPOLIA.positionManager),
     nftIds: uniswapPositionIds,
-    ensResolver: ensLabel ? ZETTA_CONTRACTS.ensResolver : ("0x0000000000000000000000000000000000000000" as Address),
+    ensResolver:
+      ensLabel && !isRescue
+        ? ZETTA_CONTRACTS.ensResolver
+        : ("0x0000000000000000000000000000000000000000" as Address),
     ensLabelHash,
     nextVault: nextAccount.address,
     relayerFee: 0n,
     deadline,
   };
 
-  // 1. Sign EIP-7702 delegation authorization (relayer-submitted, so nonce == current EOA nonce)
-  if (!currentAccount.signAuthorization) {
-    throw new Error("HD account does not support EIP-7702 signAuthorization");
+  // 1. Sign EIP-7702 delegation authorization if not already delegated to ZettaBurnSweeper
+  let serializedAuth: SerializedAuthorization | undefined;
+  if (!alreadyDelegated) {
+    if (!currentAccount.signAuthorization) {
+      throw new Error("HD account does not support EIP-7702 signAuthorization");
+    }
+    const authorization = await currentAccount.signAuthorization({
+      contractAddress: ZETTA_CONTRACTS.burnSweeper,
+      chainId: SEPOLIA_CHAIN_ID,
+      nonce: eoaNonce,
+    });
+    serializedAuth = {
+      address: authorization.address,
+      chainId: authorization.chainId,
+      nonce: authorization.nonce,
+      r: authorization.r,
+      s: authorization.s,
+      yParity: authorization.yParity ?? (authorization.v === 28n ? 1 : 0),
+    };
   }
-  const authorization = await currentAccount.signAuthorization({
-    contractAddress: ZETTA_CONTRACTS.burnSweeper,
-    chainId: SEPOLIA_CHAIN_ID,
-    nonce: eoaNonce,
-  });
 
   // 2. Sign EIP-712 RotateIntent committing to EVERY field of `plan` + `rotationNonce`
   const planHash = hashRotationPlan(plan);
@@ -227,14 +259,8 @@ export async function signAtomicBurnAndRotate(params: {
 
   const payload: SerializedRotationPayload = {
     burnedVault: currentAccount.address,
-    authorization: {
-      address: authorization.address,
-      chainId: authorization.chainId,
-      nonce: authorization.nonce,
-      r: authorization.r,
-      s: authorization.s,
-      yParity: authorization.yParity ?? (authorization.v === 28n ? 1 : 0),
-    },
+    authorization: serializedAuth,
+    isRescue,
     plan: {
       calls: plan.calls.map((c) => ({
         target: c.target,
@@ -259,4 +285,28 @@ export async function signAtomicBurnAndRotate(params: {
     nextVault: nextAccount.address,
     nextVaultIndex,
   };
+}
+
+/**
+ * Convenience helper for the Autonomous Quantum Rescue Sentinel:
+ * Sweeps stranded ETH/tokens/NFTs off an already-burned (exposed) vault straight into the
+ * current active veiled vault without touching ENSv2 ownership.
+ */
+export async function signRescueSweep(params: {
+  mnemonic: string;
+  exposedVaultIndex: number;
+  activeVaultIndex: number;
+  sweepTokens: Address[];
+  uniswapPositionIds?: bigint[];
+}) {
+  return signAtomicBurnAndRotate({
+    mnemonic: params.mnemonic,
+    currentVaultIndex: params.exposedVaultIndex,
+    targetVaultIndex: params.activeVaultIndex,
+    calls: [],
+    sweepTokens: params.sweepTokens,
+    uniswapPositionIds: params.uniswapPositionIds ?? [],
+    ensLabel: undefined,
+    isRescue: true,
+  });
 }

@@ -2,10 +2,11 @@ import { type Address } from "viem";
 
 export const SEPOLIA_CHAIN_ID = 11155111;
 
-export const SEPOLIA_RPC_URLS = [
+export const SEPOLIA_RPC_URLS: string[] = [
+  ...(process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL ? [process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL] : []),
   "https://ethereum-sepolia-rpc.publicnode.com",
   "https://1rpc.io/sepolia",
-] as const;
+];
 
 export const ETHERSCAN_SEPOLIA = "https://sepolia.etherscan.io";
 

@@ -14,20 +14,36 @@ export async function POST(req: Request) {
     if (!payload?.plan?.nextVault || !isAddress(payload.plan.nextVault)) {
       return NextResponse.json({ error: "Invalid nextVault address." }, { status: 400 });
     }
-    if (
-      payload.authorization?.address?.toLowerCase() !== ZETTA_CONTRACTS.burnSweeper.toLowerCase()
-    ) {
-      return NextResponse.json(
-        { error: "Relayer only sponsors delegations to the audited ZettaBurnSweeper contract." },
-        { status: 400 }
-      );
-    }
-    if (payload.authorization.chainId !== SEPOLIA_CHAIN_ID) {
-      return NextResponse.json({ error: "Authorization chainId must be Sepolia (11155111)." }, { status: 400 });
+
+    if (payload.authorization) {
+      if (
+        payload.authorization.address?.toLowerCase() !== ZETTA_CONTRACTS.burnSweeper.toLowerCase()
+      ) {
+        return NextResponse.json(
+          { error: "Relayer only sponsors delegations to the audited ZettaBurnSweeper contract." },
+          { status: 400 }
+        );
+      }
+      if (payload.authorization.chainId !== SEPOLIA_CHAIN_ID) {
+        return NextResponse.json(
+          { error: "Authorization chainId must be Sepolia (11155111)." },
+          { status: 400 }
+        );
+      }
     }
 
     const result = await withRelayerLock(async () => {
       const { publicClient, walletClient } = getServerClients();
+
+      // If authorization omitted (e.g. autonomous rescue sweep of an already-delegated vault),
+      // verify on-chain that the vault is already delegated to our audited ZettaBurnSweeper.
+      if (!payload.authorization) {
+        const existingCode = await publicClient.getCode({ address: payload.burnedVault });
+        const expectedCode = `0xef0100${ZETTA_CONTRACTS.burnSweeper.slice(2).toLowerCase()}`;
+        if (!existingCode || existingCode.toLowerCase() !== expectedCode) {
+          throw new Error("Vault is not delegated to ZettaBurnSweeper and no EIP-7702 authorization was supplied.");
+        }
+      }
 
       const planStruct = {
         calls: payload.plan.calls.map((c) => ({
@@ -45,16 +61,6 @@ export async function POST(req: Request) {
         deadline: BigInt(payload.plan.deadline),
       };
 
-      const authEntry = {
-        address: payload.authorization.address,
-        chainId: payload.authorization.chainId,
-        nonce: payload.authorization.nonce,
-        r: payload.authorization.r,
-        s: payload.authorization.s,
-        yParity: payload.authorization.yParity,
-      };
-
-      // Generous gas budget: Sepolia V3 pools can cross many ticks during swaps/zaps (unused gas is refunded)
       const gasBudget =
         planStruct.calls.length >= 4
           ? 6_000_000n
@@ -63,15 +69,34 @@ export async function POST(req: Request) {
             : 1_500_000n;
 
       const fees = await getFastSepoliaFees(publicClient);
-      const txHash = await walletClient.writeContract({
-        address: payload.burnedVault,
-        abi: ZETTA_BURN_SWEEPER_ABI,
-        functionName: "executeAndRotate",
-        authorizationList: [authEntry],
-        args: [planStruct, payload.signature],
-        gas: gasBudget,
-        ...fees,
-      });
+
+      const txHash = payload.authorization
+        ? await walletClient.writeContract({
+            address: payload.burnedVault,
+            abi: ZETTA_BURN_SWEEPER_ABI,
+            functionName: "executeAndRotate",
+            authorizationList: [
+              {
+                address: payload.authorization.address,
+                chainId: payload.authorization.chainId,
+                nonce: payload.authorization.nonce,
+                r: payload.authorization.r,
+                s: payload.authorization.s,
+                yParity: payload.authorization.yParity,
+              },
+            ],
+            args: [planStruct, payload.signature],
+            gas: gasBudget,
+            ...fees,
+          })
+        : await walletClient.writeContract({
+            address: payload.burnedVault,
+            abi: ZETTA_BURN_SWEEPER_ABI,
+            functionName: "executeAndRotate",
+            args: [planStruct, payload.signature],
+            gas: gasBudget,
+            ...fees,
+          });
 
       const receipt = await publicClient.waitForTransactionReceipt({
         hash: txHash,
