@@ -48,7 +48,7 @@ export function SwapModal({
   const [inAddr, setInAddr] = useState<string>(ethCoin?.token.address ?? "");
   const [outAddr, setOutAddr] = useState<string>(defaultOut?.token.address ?? "");
   const [amountInStr, setAmountInStr] = useState("0.005");
-  const [quote, setQuote] = useState<SwapQuote | null>(null);
+  const [quote, setQuote] = useState<(SwapQuote & { source?: string }) | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,8 +78,34 @@ export function SwapModal({
     setQuoting(true);
     const timer = setTimeout(async () => {
       try {
+        const res = await fetch("/api/uniswap/quote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tokenIn: tokenInCoin.token.address,
+            tokenOut: tokenOutCoin.token.address,
+            amountIn: parsed.toString(),
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            amountOut?: string;
+            fee?: number;
+            gasEstimate?: string;
+            source?: string;
+          };
+          if (!cancelled && data.amountOut) {
+            setQuote({
+              amountOut: BigInt(data.amountOut),
+              fee: data.fee ?? 3000,
+              gasEstimate: BigInt(data.gasEstimate ?? "250000"),
+              source: data.source,
+            });
+            return;
+          }
+        }
         const q = await getUniswapV3Quote(tokenInCoin.token, tokenOutCoin.token, parsed);
-        if (!cancelled) setQuote(q);
+        if (!cancelled) setQuote(q ? { ...q, source: "sepolia-quoter-v2" } : null);
       } catch {
         if (!cancelled) setQuote(null);
       } finally {
@@ -155,7 +181,9 @@ export function SwapModal({
             <div>
               <h3 className="font-serif text-xl font-semibold text-[#FFF6E3]">Uniswap V3 Swap</h3>
               <p className="text-[11px] font-mono text-[#9A9387]">
-                Live Sepolia QuoterV2 + SwapRouter02
+                {quote?.source === "uniswap-trading-api"
+                  ? "Uniswap Trading API · V3"
+                  : "Uniswap API / Sepolia QuoterV2"}
               </p>
             </div>
           </div>

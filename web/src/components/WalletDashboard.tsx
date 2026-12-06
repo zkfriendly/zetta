@@ -41,6 +41,7 @@ import {
   type VaultSecurityProof,
 } from "@/lib/hdWallet";
 import { type EvmCall } from "@/lib/uniswap";
+import { AgentCompanionPanel } from "./AgentCompanionPanel";
 import { ZettaMark } from "./BinaryStarDiagram";
 import { MintPositionModal } from "./MintPositionModal";
 import { type RotationAuditEntry, type WalletSession } from "./OnboardingFlow";
@@ -535,6 +536,22 @@ export function WalletDashboard({
                 </button>
               </div>
             </section>
+
+            {/* Zetta Companion Agent Cockpit (Command Bar + Eclipsing Guard Sentinel + A2A/MCP) */}
+            <AgentCompanionPanel
+              mnemonic={session.mnemonic}
+              ensLabel={session.ensLabel}
+              fullEnsName={fullEnsName}
+              activeVaultIndex={session.vaultIndex}
+              activeVaultAddress={activeVaultAddress}
+              nextVaultAddress={nextVaultAddress}
+              coins={coins}
+              customTokens={customTokens}
+              positions={positions}
+              vaultChain={vaultChain}
+              onExecuteRotation={executeAtomicRotation}
+              onRefreshState={() => refreshState(false)}
+            />
 
             {/* Assets & Uniswap Positions Plate */}
             <section className="star-plate rounded-xl p-5 sm:p-6">

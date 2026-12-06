@@ -53,10 +53,26 @@ Master BIP-39 Seed
 
 ## Features
 
+- **Zetta Companion Agent (Hybrid Core — Deterministic + Optional Gemini/OpenAI):**
+  - **Natural-Language Command Bar:** Type *"Swap 0.005 ETH to UNI"*, *"Rebalance 0.01 ETH into WETH/UNI LP"*, *"Pay zetta.eth 0.002 ETH"*, or *"Audit LP & Rescue Vaults"* with strict **Policy Guardrails** (`Max Spend`, protocol allowlist, mandatory Post-Quantum Rotation). Works with zero external API keys via our deterministic tool planner, and automatically upgrades to Gemini 2.5 Flash or GPT-4o-mini when `GEMINI_API_KEY` or `OPENAI_API_KEY` is configured.
+  - **Autonomous Eclipsing Guard Sentinel:** Watches all previously burned vaults on Sepolia; if funds ever arrive on an exposed key, Zetta autonomously fires an EIP-7702 rescue sweep into your active veiled vault (`0.000000 ETH` left behind). Includes a 1-click **"Simulate Mistaken Deposit → Vault #0"** demo trigger plus live Uniswap V3 `slot0().tick` LP range drift monitoring.
+  - **A2A Agent Card & MCP Server:** Live machine-readable ENSv2 identity cards at `GET /api/agent/[label]/card`, `GET /.well-known/agent.json`, and a JSON-RPC 2.0 MCP tool server at `POST /api/mcp` (`resolve_zetta_agent`, `get_agent_portfolio`, `quote_uniswap_swap`, `check_quantum_exposure`).
 - **ENSv2 Subname Identity (`<name>.zetta.eth`):** Live availability check, instant 1-tx claim pointing directly to unexposed `Vault #0`, automatic pointer + `pq.vaultIndex` text record rotation on every transaction, and ENS recipient resolution on Send.
-- **Automatic Uniswap Coin Discovery:** Discovers balances and live Uniswap V3 prices for ETH, WETH, USDC, UNI, LINK, DAI, USDT, AAVE, plus any custom Sepolia ERC-20.
-- **Uniswap V3 Swap & LP Position Discovery:** Live `QuoterV2` quotes across `0.05%` / `0.30%` / `1.00%` pools, `SwapRouter02` execution, automatic `NonfungiblePositionManager` LP NFT discovery (pair, fee tier, tick range, in-range status, liquidity), and **1-Click ETH → Uniswap V3 LP Position Zap**.
-- **Quantum Shield X-Ray:** Toggleable live cryptographic verifier displaying real-time Sepolia `nonce == 0` proof, ENSv2 `UniversalResolver` resolution, burned vault graveyard (`0.000000 ETH`), and clickable 1-tx EIP-7702 Etherscan proofs.
+- **Automatic Uniswap Coin Discovery & Trading API:** Routes swaps via the official **Uniswap Trading API** (`POST /api/uniswap/quote` → `trade-api.gateway.uniswap.org/v1/quote` when `UNISWAP_API_KEY` is set) with automatic Sepolia `QuoterV2` + `SwapRouter02` fallback. See [`FEEDBACK.md`](./FEEDBACK.md) for our Uniswap DX report.
+- **Uniswap V3 LP Discovery & 1-Click Zap:** Auto-discovers `NonfungiblePositionManager` LP NFTs (pair, fee tier, tick range, in-range status, liquidity) and offers **1-Click ETH → Uniswap V3 LP Position Zap**.
+- **Binary Zeta Star Observatory UI & Live SVG Orbital Chart:** Models post-quantum rotation after eclipsing binary Zeta stars (`ζ Ursae Majoris`, `ζ Aurigae`, `ζ Reticuli`) with live Sepolia `nonce == 0` proof, ENSv2 barycenter tracking, and clickable Etherscan 1-tx proofs.
+
+---
+
+## Live Deployment (Vercel / Railway / Docker)
+
+Copy [`.env.example`](./.env.example) and configure environment variables in your host:
+- `PRIVATE_KEY` *(required)*: Sepolia funding/relayer EOA key.
+- `SEPOLIA_RPC_URL` & `NEXT_PUBLIC_SEPOLIA_RPC_URL` *(recommended)*: Dedicated Alchemy/Infura/QuickNode Sepolia RPC to prevent public RPC rate limits.
+- `UNISWAP_API_KEY` *(optional)*: Enables Uniswap Trading API routing (`trade-api.gateway.uniswap.org/v1`).
+- `GEMINI_API_KEY` or `OPENAI_API_KEY` *(optional)*: Upgrades the Zetta Companion command planner to live LLM structured tool-calling.
+
+Deploy the `web/` directory directly on Vercel (`Root Directory: web`, `Build Command: bun run build`).
 
 ---
 
