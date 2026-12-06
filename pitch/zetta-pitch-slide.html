@@ -313,6 +313,81 @@
       font-weight: 600;
     }
 
+    /* =========================================
+       SLIDE 3: ATOMIC 5-STEP PIPELINE SCHEMATIC
+       ========================================= */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      width: 100%;
+    }
+
+    .pipe-step {
+      padding: 16px 18px;
+      border: 1.5px solid var(--rule-strong);
+      background: #fffcf6;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+    }
+
+    .pipe-step.final {
+      background: var(--paper-tint);
+      border-color: var(--crimson);
+      border-width: 2px;
+    }
+
+    .pipe-num {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--crimson);
+    }
+
+    .pipe-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-variant-numeric: lining-nums;
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .pipe-desc {
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 16.5px;
+      line-height: 1.35;
+      color: var(--ink-soft);
+    }
+
+    .pipe-bracket {
+      margin-top: 2px;
+      text-align: center;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .pipe-bracket strong {
+      color: var(--ink);
+    }
+
+    .sol-tag {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--brass);
+    }
+
     /* Subtle paper grain overlay */
     .sheet::before {
       content: "";
@@ -828,9 +903,10 @@
         <div class="mast-side right">
           <div><strong>SUNDAY, DECEMBER 6, 2026</strong></div>
           <div class="pager">
-            <span>PAGE 1 OF 2</span>
+            <span>PAGE 1 OF 3</span>
             <button class="pager-btn current" onclick="goToSlide(1)">1</button>
-            <button class="pager-btn" onclick="goToSlide(2)">2 →</button>
+            <button class="pager-btn" onclick="goToSlide(2)">2</button>
+            <button class="pager-btn" onclick="goToSlide(3)">3</button>
           </div>
         </div>
       </header>
@@ -1010,9 +1086,10 @@
         <div class="mast-side right">
           <div><strong>SUNDAY, DECEMBER 6, 2026</strong></div>
           <div class="pager">
-            <span>PAGE 2 OF 2</span>
-            <button class="pager-btn" onclick="goToSlide(1)">← 1</button>
+            <span>PAGE 2 OF 3</span>
+            <button class="pager-btn" onclick="goToSlide(1)">1</button>
             <button class="pager-btn current" onclick="goToSlide(2)">2</button>
+            <button class="pager-btn" onclick="goToSlide(3)">3</button>
           </div>
         </div>
       </header>
@@ -1131,8 +1208,168 @@
         </div>
 
         <div class="demo-action">
+          <button class="demo-link" type="button" onclick="goToSlide(3)" style="cursor: pointer;">
+            <span>See Our Solution →</span>
+          </button>
+          <div class="demo-caption">Press → for Slide 3 · Architecture</div>
+        </div>
+      </footer>
+    </article>
+
+    <!-- ==========================================================
+         SLIDE 3: OUR SOLUTION — ZETTA ARCHITECTURE
+         ========================================================== -->
+    <article class="sheet sheet-s2" id="slide-3">
+      <!-- Running Editorial Header -->
+      <header class="masthead">
+        <div class="mast-side">
+          <div><strong>THE ZETTA CHRONICLE</strong> · ARCHITECTURE</div>
+          <div>LIVE &amp; VERIFIED ON ETHEREUM SEPOLIA</div>
+        </div>
+
+        <div class="mast-center">
+          <svg width="32" height="32" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="27" stroke="#141619" stroke-width="1.6" />
+            <ellipse cx="32" cy="32" rx="22" ry="9" transform="rotate(-28 32 32)" stroke="#8F1D1D" stroke-width="1.4" stroke-dasharray="3 3" />
+            <circle cx="24" cy="35" r="7.5" fill="#141619" />
+            <circle cx="44" cy="23" r="4.5" fill="#B7852B" />
+          </svg>
+          <div class="mast-title" style="font-size: 36px;">Our Solution: Zetta</div>
+        </div>
+
+        <div class="mast-side right">
+          <div><strong>SUNDAY, DECEMBER 6, 2026</strong></div>
+          <div class="pager">
+            <span>PAGE 3 OF 3</span>
+            <button class="pager-btn" onclick="goToSlide(1)">1</button>
+            <button class="pager-btn" onclick="goToSlide(2)">2</button>
+            <button class="pager-btn current" onclick="goToSlide(3)">3</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- 1. HERO STATEMENT + 1-TX ATOMIC EIP-7702 PIPELINE -->
+      <section class="s2-hero" style="padding: 24px 0 22px; gap: 18px;">
+        <div class="s2-hero-top">
+          <div class="s2-eyebrow">One Permanent ENSv2 Name · One Atomic EIP-7702 Tx · Zero Residual Exposure</div>
+          <h1 class="s2-title" style="font-size: 52px;">
+            One Seed. One <em>ENSv2</em> Identity. Fresh Hidden Key Every Tx.
+          </h1>
+        </div>
+
+        <div class="pipeline">
+          <div class="pipe-step">
+            <div class="pipe-num">Step 01 · Execute</div>
+            <div class="pipe-title">User or AI Action</div>
+            <div class="pipe-desc">Send, Uniswap V3 Swap / LP Zap, or any simulated EVM call batch.</div>
+          </div>
+
+          <div class="pipe-step">
+            <div class="pipe-num">Step 02 · Coins</div>
+            <div class="pipe-title">Sweep 100% ERC-20s</div>
+            <div class="pipe-desc">Every held token sweeps straight into fresh Vault #(N+1).</div>
+          </div>
+
+          <div class="pipe-step">
+            <div class="pipe-num">Step 03 · DeFi LPs</div>
+            <div class="pipe-title">Migrate LP NFTs</div>
+            <div class="pipe-desc">Active Uniswap V3 liquidity positions move automatically.</div>
+          </div>
+
+          <div class="pipe-step">
+            <div class="pipe-num">Step 04 · Identity</div>
+            <div class="pipe-title">Rotate ENSv2 Name</div>
+            <div class="pipe-desc"><em>&lt;name&gt;.zetta.eth</em> ownership &amp; resolution repoint atomically.</div>
+          </div>
+
+          <div class="pipe-step final">
+            <div class="pipe-num">Step 05 · Zero Dust</div>
+            <div class="pipe-title">Empty to 0 Wei</div>
+            <div class="pipe-desc">100% remaining ETH sweeps out. Spent key holds literally 0 wei.</div>
+          </div>
+        </div>
+
+        <div class="pipe-bracket">
+          └────────────────────── All 5 steps execute atomically inside <strong>1 EIP-7702 Type-0x04 transaction</strong> via audited <strong>ZettaBurnSweeper.sol</strong> ──────────────────────┘
+        </div>
+      </section>
+
+      <!-- 2. 1-TO-1 ANSWERS TO THE 4 CHALLENGES FROM SLIDE 2 -->
+      <main class="s2-challenges" style="padding: 26px 0 22px; gap: 20px;">
+        <div class="s2-section-head">
+          <h2 class="s2-section-title">How Zetta Solves All Four Challenges</h2>
+          <div class="s2-section-note">Inspired by binary Zeta stars — fixed center of gravity, rotating twin vaults.</div>
+        </div>
+
+        <div class="challenges-grid">
+          <div class="challenge-col">
+            <div class="sol-tag">Solves I · Stable Address</div>
+            <h3 class="challenge-hed">Permanent ENSv2 Pointer</h3>
+            <p class="challenge-copy">
+              Users &amp; agents always pay <strong>name.zetta.eth</strong>. Live <strong>ENSv2 UniversalResolver</strong> &amp; A2A cards attest <strong>nonce == 0</strong> before settlement.
+            </p>
+          </div>
+
+          <div class="challenge-col">
+            <div class="sol-tag">Solves II · High-Freq Agents</div>
+            <h3 class="challenge-hed">Agent-Native Fleet &amp; Alcor</h3>
+            <p class="challenge-copy">
+              <strong>Alcor</strong> (Gemini 3.5 Flash) dry-runs <em>any</em> Sepolia contract call via EIP-7702 simulation—plus autonomous <strong>Rescue Sentinel</strong>, <strong>LP Watchdog</strong> &amp; <strong>DCA Bot</strong>.
+            </p>
+          </div>
+
+          <div class="challenge-col">
+            <div class="sol-tag">Solves III · Full Portability</div>
+            <h3 class="challenge-hed">Zero-Dust Atomic Sweeps</h3>
+            <p class="challenge-copy">
+              Zero-dependency <strong>ZettaBurnSweeper</strong> migrates ETH, ERC-20s &amp; <strong>Uniswap V3 LP NFTs</strong> together—and auto-rescues mistaken deposits sent to old keys.
+            </p>
+          </div>
+
+          <div class="challenge-col">
+            <div class="sol-tag">Solves IV · Effortless UX</div>
+            <h3 class="challenge-hed">Invisible 1-Click Rotation</h3>
+            <p class="challenge-copy">
+              One BIP-39 seed derives infinite hidden vaults. Sign once in memory, relayer sponsors gas, and your shield stays at <strong>nonce == 0</strong> after every action.
+            </p>
+          </div>
+        </div>
+      </main>
+
+      <!-- 3. VERIFIED ON-CHAIN COLOPHON + LAUNCH LIVE DEMO -->
+      <footer class="colophon">
+        <div class="colo-brand">
+          <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="27" stroke="#E5C17B" stroke-opacity="0.55" stroke-width="1.4" />
+            <ellipse cx="32" cy="32" rx="22" ry="9" transform="rotate(-28 32 32)" stroke="#E5C17B" stroke-opacity="0.65" stroke-width="1.3" stroke-dasharray="3 3" />
+            <circle cx="24" cy="35" r="7.5" fill="#7BB6FF" />
+            <circle cx="24" cy="35" r="3" fill="#FFFFFF" />
+            <circle cx="44" cy="23" r="4.5" fill="#E5C17B" />
+          </svg>
+          <div>
+            <div class="colo-name">ZETTA</div>
+            <div class="colo-sub">Verified On Sepolia</div>
+          </div>
+        </div>
+
+        <div class="colo-specs">
+          <div class="spec-item">
+            <div class="spec-k">ZettaBurnSweeper · Verified</div>
+            <div class="spec-v" style="font-family: 'IBM Plex Mono', monospace; font-size: 14px;">0xb5444598…FDb8Dc1D3</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-k">ZettaENSResolver · ENSIP-10</div>
+            <div class="spec-v" style="font-family: 'IBM Plex Mono', monospace; font-size: 14px;">0x4f574129…400f40a9c1d</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-k">Core Stack</div>
+            <div class="spec-v" style="font-size: 15.5px;">EIP-7702 · ENSv2 · Uniswap V3 · Gemini 3.5</div>
+          </div>
+        </div>
+
+        <div class="demo-action">
           <a class="demo-link" href="https://zetta-n5ox.onrender.com" target="_blank" rel="noreferrer">
-            <span>Jump Into Live Demo →</span>
+            <span>Launch Live Demo →</span>
           </a>
           <div class="demo-caption">zetta-n5ox.onrender.com · Sepolia</div>
         </div>
@@ -1142,7 +1379,7 @@
 
   <script>
     let currentSlide = 1;
-    const totalSlides = 2;
+    const totalSlides = 3;
 
     function fitSheets() {
       const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
@@ -1159,6 +1396,12 @@
       window.location.hash = `#slide-${currentSlide}`;
     }
 
+    function syncFromHash() {
+      const m = window.location.hash.match(/#slide-(\d+)/);
+      if (m) goToSlide(Number(m[1]));
+      else goToSlide(1);
+    }
+
     window.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
         e.preventDefault();
@@ -1166,19 +1409,14 @@
       } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
         e.preventDefault();
         goToSlide(currentSlide > 1 ? currentSlide - 1 : totalSlides);
-      } else if (e.key === "1") {
-        goToSlide(1);
-      } else if (e.key === "2") {
-        goToSlide(2);
+      } else if (e.key === "1" || e.key === "2" || e.key === "3") {
+        goToSlide(Number(e.key));
       }
     });
 
     window.addEventListener("resize", fitSheets);
-    window.addEventListener("hashchange", () => {
-      if (window.location.hash === "#slide-2") goToSlide(2);
-      else goToSlide(1);
-    });
-    if (window.location.hash === "#slide-2") goToSlide(2);
+    window.addEventListener("hashchange", syncFromHash);
+    syncFromHash();
     fitSheets();
   </script>
 </body>
