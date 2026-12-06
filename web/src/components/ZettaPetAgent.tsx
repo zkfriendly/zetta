@@ -162,7 +162,8 @@ export function ZettaPetAgent({
     {
       id: "welcome",
       role: "assistant",
-      content: `Hi! I'm **Alcor**, your binary-star wallet companion. Ask me to quote Uniswap pools, inspect any .zetta.eth agent via ENSv2, zap into LP, or execute a post-quantum swap & rotate!`,
+      content:
+        "Hi! I'm Alcor, your binary-star wallet companion. Ask me to quote Uniswap pools, inspect any .zetta.eth agent via ENSv2, zap into LP, or execute a post-quantum swap & rotate!",
     },
   ]);
   const [input, setInput] = useState("");

@@ -464,8 +464,8 @@ export async function POST(req: Request) {
     }
 
     const reply = plan.policyApproved
-      ? `I ran live Sepolia checks and prepared your atomic plan: **${plan.summary}**. All 4 policy guardrails passed — click Approve below to execute & rotate in 1 tx.`
-      : `I prepared **${plan.summary}**, but it's blocked by your current policy guardrails (check Max Spend or vault balance).`;
+      ? `I ran live Sepolia checks and prepared your atomic plan: ${plan.summary}. All 4 policy guardrails passed — click Approve below to execute & rotate in 1 tx.`
+      : `I prepared ${plan.summary}, but it's blocked by your current policy guardrails (check Max Spend or vault balance).`;
 
     return NextResponse.json({
       engine: "live-sepolia-tool-engine",
