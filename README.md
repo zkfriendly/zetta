@@ -2,8 +2,6 @@
 
 > **One-click atomic burn-and-rotate post-quantum wallet powered by EIP-7702, ENSv2 Universal Pointer (`*.zetta.eth`), and Uniswap V3.**
 
-Built for **ETHGlobal Agentic Markets** (targeting **ENS** & **Uniswap Foundation** tracks).
-
 ---
 
 ## Why Zetta? (The Post-Quantum Threat on Ethereum)
