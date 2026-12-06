@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isAddress, type Address } from "viem";
 import {
   ArrowUpRight,
@@ -36,6 +36,7 @@ import {
 import { signAtomicBurnAndRotate } from "@/lib/eip7702";
 import { formatFullEnsName, resolveEnsViaUniversalResolver } from "@/lib/ens";
 import {
+  createSepoliaClient,
   deriveVaultAddress,
   inspectVaultChain,
   type VaultSecurityProof,
@@ -86,6 +87,7 @@ export function WalletDashboard({
     txHash?: string;
     type: "success" | "error";
   } | null>(null);
+  const minBlockRef = useRef<bigint>(0n);
 
   const fullEnsName = useMemo(
     () => (session.ensLabel ? formatFullEnsName(session.ensLabel) : ""),
@@ -106,6 +108,17 @@ export function WalletDashboard({
     async (silent = false) => {
       if (!silent) setRefreshing(true);
       try {
+        // If we just confirmed a rotation tx, wait briefly until the load-balanced RPC replica
+        // has caught up to that block so the UI never flickers stale $0.00 balances.
+        if (minBlockRef.current > 0n) {
+          const client = createSepoliaClient();
+          for (let attempt = 0; attempt < 6; attempt++) {
+            const latest = await client.getBlockNumber().catch(() => 0n);
+            if (latest >= minBlockRef.current) break;
+            await new Promise((r) => setTimeout(r, 1200));
+          }
+        }
+
         const [discoveredCoins, discoveredPositions, chainProofs, ensRes] = await Promise.all([
           discoverCoins(activeVaultAddress, customTokens),
           discoverUniswapPositions(activeVaultAddress, customTokens),
@@ -114,6 +127,18 @@ export function WalletDashboard({
             ? resolveEnsViaUniversalResolver(fullEnsName)
             : Promise.resolve({ address: null, resolver: null, vaultIndexText: undefined }),
         ]);
+
+        // Guard against a lagging RPC node returning stale pre-rotation ENS/balance state
+        if (
+          fullEnsName &&
+          minBlockRef.current > 0n &&
+          ensRes.address &&
+          ensRes.address.toLowerCase() !== activeVaultAddress.toLowerCase()
+        ) {
+          setTimeout(() => refreshState(true), 1800);
+          return;
+        }
+
         setCoins(discoveredCoins);
         setPositions(discoveredPositions);
         setVaultChain(chainProofs);
@@ -177,12 +202,17 @@ export function WalletDashboard({
 
     const data = (await res.json()) as {
       txHash?: string;
+      blockNumber?: string;
       gasUsed?: string;
       error?: string;
     };
 
     if (!res.ok || !data.txHash) {
       throw new Error(data.error || "Atomic EIP-7702 rotation failed");
+    }
+
+    if (data.blockNumber) {
+      minBlockRef.current = BigInt(data.blockNumber);
     }
 
     const newLog: RotationAuditEntry = {

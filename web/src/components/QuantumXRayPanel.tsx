@@ -36,7 +36,18 @@ export function QuantumXRayPanel({
   vaultChain,
   rotationLogs,
 }: QuantumXRayPanelProps) {
-  const activeProof = vaultChain.find((v) => v.index === activeVaultIndex);
+  const activeProof = vaultChain.find((v) => v.index === activeVaultIndex) ?? (ensResolvedAddress
+    ? {
+        index: activeVaultIndex,
+        address: ensResolvedAddress as `0x${string}`,
+        path: `m/44'/60'/0'/0/${activeVaultIndex}`,
+        nonce: 0,
+        codeLength: 0,
+        ethBalance: 0n,
+        isExposed: false,
+        isQuantumSafe: true,
+      }
+    : undefined);
   const burnedVaults = vaultChain.filter((v) => v.index < activeVaultIndex).reverse();
 
   return (
