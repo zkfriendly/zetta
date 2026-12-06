@@ -399,7 +399,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     <div className="mt-2.5 flex items-center justify-between px-3 py-2 rounded-lg bg-[#7EB2FF]/[0.07] border border-[#7EB2FF]/22 text-xs font-mono">
                       <span className="text-[#B8D5FF] flex items-center gap-1.5">
                         <Compass className="w-3.5 h-3.5 text-[#7EB2FF]" />
-                        Initial Companion ζ₀{" "}
+                        <span>
+                          Initial Companion ζ<sub className="text-[9px]">0</sub>
+                        </span>{" "}
                         <span className="text-[#7E8EA8]">(m/44&apos;/60&apos;/0&apos;/0/0)</span>
                       </span>
                       <span className="text-[#E5F0FF]">

@@ -94,7 +94,7 @@ export function BinaryStarDiagram({
 
   return (
     <div className="relative w-full overflow-hidden rounded-lg bg-[#07070F] border border-[#E8B968]/20 p-4">
-      <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.18em] text-[#B8AE9A] mb-1">
+      <div className="flex items-center justify-between text-[10px] font-mono tracking-[0.18em] text-[#B8AE9A] mb-1">
         <span>ζ-SYSTEM ORBITAL CHART</span>
         <span className="text-[#7EB2FF]">EPOCH #{activeIndex}</span>
       </div>
