@@ -141,11 +141,11 @@ export function BinaryStarDiagram({
         />
         <text
           x="280"
-          y="26"
+          y="25"
           textAnchor="middle"
-          fill="#CBD5E1"
-          fontSize="11.5"
-          fontWeight="500"
+          fill="#E2E8F0"
+          fontSize="13.5"
+          fontWeight="600"
           fontFamily="var(--font-sans), sans-serif"
         >
           1-Tx EIP-7702 Atomic Sweep on Every Transaction
@@ -164,20 +164,20 @@ export function BinaryStarDiagram({
           <circle r="14" fill="#121829" stroke="#F2C166" strokeWidth="1.5" />
           <circle r="4" fill="#F2C166" />
           <text
-            y="32"
+            y="34"
             textAnchor="middle"
             fill="#FAE0A8"
-            fontSize="13"
-            fontWeight="600"
+            fontSize="15"
+            fontWeight="700"
             fontFamily="var(--font-mono), monospace"
           >
             {ensName || "ENS Pointer"}
           </text>
           <text
-            y="48"
+            y="53"
             textAnchor="middle"
-            fill="#94A3B8"
-            fontSize="10.5"
+            fill="#CBD5E1"
+            fontSize="12.5"
             fontFamily="var(--font-sans), sans-serif"
           >
             Fixed ENSv2 Name
@@ -197,26 +197,26 @@ export function BinaryStarDiagram({
             y="-24"
             textAnchor="middle"
             fill="#FFFFFF"
-            fontSize="13"
-            fontWeight="600"
+            fontSize="15"
+            fontWeight="700"
             fontFamily="var(--font-sans), sans-serif"
           >
             Active Vault #{activeIndex}
           </text>
           <text
-            y="30"
+            y="32"
             textAnchor="middle"
             fill="#C5DFFF"
-            fontSize="11.5"
+            fontSize="13"
             fontFamily="var(--font-mono), monospace"
           >
             {short(activeAddress)}
           </text>
           <text
-            y="46"
+            y="50"
             textAnchor="middle"
-            fill="#7BB6FF"
-            fontSize="10.5"
+            fill="#93C5FD"
+            fontSize="12"
             fontFamily="var(--font-sans), sans-serif"
           >
             {isQuantumSafe ? "Nonce 0 · Hidden Key" : "Exposed · Rotate Now"}
@@ -238,26 +238,26 @@ export function BinaryStarDiagram({
             y="-24"
             textAnchor="middle"
             fill="#FAE0A8"
-            fontSize="13"
-            fontWeight="600"
+            fontSize="15"
+            fontWeight="700"
             fontFamily="var(--font-sans), sans-serif"
           >
             Next Vault #{activeIndex + 1}
           </text>
           <text
-            y="30"
+            y="32"
             textAnchor="middle"
-            fill="#CBD5E1"
-            fontSize="11.5"
+            fill="#E2E8F0"
+            fontSize="13"
             fontFamily="var(--font-mono), monospace"
           >
             {short(nextAddress)}
           </text>
           <text
-            y="46"
+            y="50"
             textAnchor="middle"
-            fill="#94A3B8"
-            fontSize="10.5"
+            fill="#CBD5E1"
+            fontSize="12"
             fontFamily="var(--font-sans), sans-serif"
           >
             Standby Twin

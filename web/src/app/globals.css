@@ -3,14 +3,22 @@
 @tailwind utilities;
 
 @layer base {
-  html,
+  html {
+    background-color: #080b12;
+    color: #f4f7fc;
+    font-size: 17px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  @media (min-width: 768px) {
+    html {
+      font-size: 18.5px;
+    }
+  }
   body {
     background-color: #080b12;
     color: #f4f7fc;
-    font-size: 15px;
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
   }
 }
 
