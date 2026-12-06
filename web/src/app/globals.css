@@ -5,84 +5,43 @@
 @layer base {
   html,
   body {
-    background-color: #06060b;
-    color: #ede8dc;
+    background-color: #080b12;
+    color: #f4f7fc;
+    font-size: 15px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 }
 
-/* Deep observatory sky with twin binary nebulae & fine meridian chart lines */
-.celestial-canvas {
-  background-color: #06060b;
+/* Calm, clean deep-space sky with subtle binary star warmth (gold) and companion glow (blue) */
+.binary-sky {
+  background-color: #080b12;
   background-image:
-    radial-gradient(ellipse 65% 45% at 18% 0%, rgba(232, 185, 104, 0.09), transparent 65%),
-    radial-gradient(ellipse 55% 42% at 84% 6%, rgba(126, 178, 255, 0.09), transparent 62%),
-    radial-gradient(circle at 50% 100%, rgba(126, 178, 255, 0.045), transparent 50%),
-    radial-gradient(1px 1px at 14% 22%, rgba(255, 246, 227, 0.45), transparent),
-    radial-gradient(1px 1px at 78% 18%, rgba(184, 213, 255, 0.5), transparent),
-    radial-gradient(1.5px 1.5px at 42% 12%, rgba(232, 185, 104, 0.4), transparent),
-    radial-gradient(1px 1px at 88% 62%, rgba(255, 246, 227, 0.35), transparent),
-    radial-gradient(1px 1px at 26% 74%, rgba(184, 213, 255, 0.3), transparent),
-    radial-gradient(1px 1px at 64% 48%, rgba(255, 246, 227, 0.25), transparent);
+    radial-gradient(ellipse 60% 40% at 15% 0%, rgba(242, 193, 102, 0.08), transparent 65%),
+    radial-gradient(ellipse 60% 40% at 85% 0%, rgba(123, 182, 255, 0.09), transparent 65%);
 }
 
-/* Architectural astronomical plate with brass hairline & subtle warm sheen */
-.star-plate {
-  position: relative;
-  background: linear-gradient(180deg, rgba(19, 18, 33, 0.88) 0%, rgba(10, 10, 19, 0.94) 100%);
-  border: 1px solid rgba(232, 185, 104, 0.17);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 246, 227, 0.06),
-    0 24px 60px -24px rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(16px);
+/* Spacious, high-contrast card surface */
+.zetta-card {
+  background: #0e1320;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 18px 42px -20px rgba(0, 0, 0, 0.65);
 }
 
-.star-plate-blue {
-  position: relative;
-  background: linear-gradient(180deg, rgba(16, 21, 38, 0.88) 0%, rgba(10, 11, 21, 0.95) 100%);
-  border: 1px solid rgba(126, 178, 255, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(229, 240, 255, 0.07),
-    0 24px 60px -24px rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(16px);
-}
-
-/* Engraved corner crosshair ticks for observatory cards */
-.reticle-corners::before,
-.reticle-corners::after {
-  content: "";
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  pointer-events: none;
-  border-color: rgba(232, 185, 104, 0.55);
-}
-.reticle-corners::before {
-  top: -1px;
-  left: -1px;
-  border-top: 1px solid;
-  border-left: 1px solid;
-}
-.reticle-corners::after {
-  bottom: -1px;
-  right: -1px;
-  border-bottom: 1px solid;
-  border-right: 1px solid;
-}
-
-.hairline-divider {
-  border-color: rgba(232, 185, 104, 0.13);
+.zetta-card-subtle {
+  background: #121829;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(232, 185, 104, 0.22);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
 }

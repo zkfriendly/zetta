@@ -5,11 +5,11 @@ import { QRCodeSVG } from "qrcode.react";
 import { type Address } from "viem";
 import {
   Check,
-  Compass,
   Copy,
   Download,
   ExternalLink,
   Loader2,
+  ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
@@ -63,100 +63,88 @@ export function ReceiveModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md star-plate reticle-corners rounded-xl p-6">
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[#7EB2FF]/12 border border-[#7EB2FF]/30 flex items-center justify-center">
-              <Download className="w-4 h-4 text-[#B8D5FF]" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div className="w-full max-w-md zetta-card rounded-2xl p-6">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#7BB6FF]/15 flex items-center justify-center">
+              <Download className="w-5 h-5 text-[#7BB6FF]" />
             </div>
             <div>
-              <h3 className="font-serif text-xl font-semibold text-[#FFF6E3]">Receive Funds</h3>
-              <p className="text-[11px] font-mono text-[#9A9387]">
-                Share your fixed ENSv2 barycenter
-              </p>
+              <h3 className="text-lg font-bold text-white">Receive Funds</h3>
+              <p className="text-xs text-[#94A3B8]">Share your permanent ENSv2 name</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded text-[#8E877B] hover:text-[#FFF6E3] hover:bg-white/5 transition"
+            className="p-2 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/5 transition"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="space-y-4">
           {fullEnsName && (
-            <div className="p-4 rounded-lg bg-[#E8B968]/[0.08] border border-[#E8B968]/32">
-              <div className="flex items-center justify-between mb-1.5 text-[10px] font-mono uppercase tracking-[0.14em]">
-                <span className="text-[#E8B968] flex items-center gap-1.5">
-                  <Compass className="w-3.5 h-3.5" /> Fixed ENSv2 Coordinate
-                </span>
-                <span className="text-[#D5C9B4]">Auto-Rotates</span>
+            <div className="p-4 rounded-xl bg-[#F2C166]/10 border border-[#F2C166]/30">
+              <div className="flex items-center justify-between text-xs mb-1.5">
+                <span className="font-semibold text-[#FAE0A8]">Permanent ENS Name (Recommended)</span>
+                <span className="font-mono text-[#CBD5E1]">Auto-updates</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-lg font-mono font-medium text-[#FFF6E3] truncate">
+                <span className="text-base font-mono font-bold text-white truncate">
                   {fullEnsName}
                 </span>
                 <button
                   onClick={() => copyText(fullEnsName, "ens")}
-                  className="px-3 py-1.5 rounded bg-[#E8B968]/18 hover:bg-[#E8B968]/28 text-[#FFF6E3] text-xs font-mono flex items-center gap-1.5 shrink-0 transition"
+                  className="px-3 py-1.5 rounded-lg bg-[#F2C166] hover:bg-[#F7CF82] text-[#080B12] text-xs font-bold flex items-center gap-1.5 shrink-0 transition"
                 >
-                  {copiedField === "ens" ? (
-                    <Check className="w-3.5 h-3.5 text-[#E8B968]" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5 text-[#E8B968]" />
-                  )}
+                  {copiedField === "ens" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedField === "ens" ? "Copied" : "Copy"}
                 </button>
               </div>
-              <p className="mt-2 text-[11px] text-[#9A9387] leading-relaxed">
-                Senders always use <span className="text-[#FFF6E3] font-mono">{fullEnsName}</span>{" "}
-                — ENSv2 automatically routes every deposit to your newest veiled star.
-              </p>
             </div>
           )}
 
-          <div className="flex flex-col items-center p-5 rounded-lg bg-[#07070F] border border-[#E8B968]/16">
-            <div className="p-3 rounded-lg bg-[#FFF6E3]">
-              <QRCodeSVG value={activeVaultAddress} size={152} level="M" bgColor="#FFF6E3" fgColor="#06060B" />
+          <div className="flex flex-col items-center p-5 rounded-xl bg-[#090C14] border border-white/10">
+            <div className="p-3 rounded-xl bg-white">
+              <QRCodeSVG value={activeVaultAddress} size={156} level="M" />
             </div>
-            <div className="mt-3 flex items-center gap-1.5 text-xs font-mono text-[#B8D5FF]">
-              <Sparkles className="w-3.5 h-3.5 text-[#7EB2FF]" />
-              Vault #{activeVaultIndex} · Nonce 0 · PubKey Veiled
+            <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-[#7BB6FF]">
+              <ShieldCheck className="w-4 h-4" />
+              Vault #{activeVaultIndex} · Nonce 0 · Hidden Public Key
             </div>
             <button
               onClick={() => copyText(activeVaultAddress, "addr")}
-              className="mt-2 px-3 py-1.5 rounded bg-[#11111F] hover:bg-[#19192E] border border-[#E8B968]/18 text-xs font-mono text-[#D5C9B4] flex items-center gap-2 transition"
+              className="mt-2 px-3.5 py-2 rounded-lg bg-[#121829] hover:bg-[#1B253E] border border-white/10 text-xs font-mono text-[#E2E8F0] flex items-center gap-2 transition"
             >
               <span>
                 {activeVaultAddress.slice(0, 12)}…{activeVaultAddress.slice(-10)}
               </span>
               {copiedField === "addr" ? (
-                <Check className="w-3.5 h-3.5 text-[#E8B968]" />
+                <Check className="w-3.5 h-3.5 text-[#F2C166]" />
               ) : (
-                <Copy className="w-3.5 h-3.5 text-[#8E877B]" />
+                <Copy className="w-3.5 h-3.5 text-[#94A3B8]" />
               )}
             </button>
           </div>
 
-          <div className="p-3.5 rounded-lg bg-[#0A0A14] border border-[#7EB2FF]/22 space-y-2">
-            <div className="flex items-center justify-between gap-2">
+          <div className="p-4 rounded-xl bg-[#121829] border border-white/10 space-y-2">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-semibold text-[#FFF6E3]">Sepolia Demo Faucet</div>
-                <div className="text-[11px] text-[#8E877B]">
-                  Send 0.05 Sepolia ETH from your .env funding wallet
+                <div className="text-sm font-semibold text-white">Sepolia Demo Faucet</div>
+                <div className="text-xs text-[#94A3B8]">
+                  Sends 0.05 Sepolia ETH from your .env funding wallet
                 </div>
               </div>
               <button
                 onClick={handleFaucet}
                 disabled={fauceting}
-                className="px-3.5 py-2 rounded-md bg-[#7EB2FF]/15 hover:bg-[#7EB2FF]/25 border border-[#7EB2FF]/35 text-[#E5F0FF] text-xs font-mono font-semibold flex items-center gap-1.5 shrink-0 transition disabled:opacity-50"
+                className="px-3.5 py-2 rounded-xl bg-[#7BB6FF] hover:bg-[#9CC9FF] text-[#080B12] text-xs font-bold flex items-center gap-1.5 shrink-0 transition disabled:opacity-50"
               >
                 {fauceting ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <Sparkles className="w-3.5 h-3.5 text-[#B8D5FF]" />
+                  <Sparkles className="w-3.5 h-3.5" />
                 )}
                 {fauceting ? "Sending…" : "+0.05 ETH"}
               </button>
@@ -166,12 +154,12 @@ export function ReceiveModal({
                 href={`${ETHERSCAN_SEPOLIA}/tx/${faucetTx}`}
                 target="_blank"
                 rel="noreferrer"
-                className="text-[11px] font-mono text-[#E8B968] hover:text-[#FFF6E3] flex items-center gap-1"
+                className="text-xs font-mono text-[#FAE0A8] hover:text-white flex items-center gap-1"
               >
-                ✓ +0.05 Sepolia ETH received! View tx <ExternalLink className="w-3 h-3" />
+                ✓ +0.05 Sepolia ETH received! View tx <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}
-            {faucetErr && <div className="text-[11px] text-[#EB8A72]">{faucetErr}</div>}
+            {faucetErr && <div className="text-xs text-rose-400">{faucetErr}</div>}
           </div>
         </div>
       </div>

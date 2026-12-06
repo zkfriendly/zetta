@@ -13,7 +13,6 @@ import {
   ExternalLink,
   Flame,
   Loader2,
-  Orbit,
   Radio,
   Send,
   ShieldCheck,
@@ -127,14 +126,12 @@ export function AgentCompanionPanel({
   const [subTab, setSubTab] = useState<"pilot" | "sentinel" | "passport">("pilot");
   const [policy, setPolicy] = useState<AgentPolicy>(DEFAULT_AGENT_POLICY);
 
-  // Command Bar & Plan state
   const [prompt, setPrompt] = useState("");
   const [planning, setPlanning] = useState(false);
   const [executing, setExecuting] = useState(false);
   const [currentPlan, setCurrentPlan] = useState<AgentActionPlan | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
 
-  // Sentinel & Live Feed state
   const [simulatingMistake, setSimulatingMistake] = useState(false);
   const [rescuingIndex, setRescuingIndex] = useState<number | null>(null);
   const rescuedTrackerRef = useRef<Set<string>>(new Set());
@@ -143,13 +140,12 @@ export function AgentCompanionPanel({
       id: "boot",
       timestamp: nowTime(),
       level: "info",
-      title: "Zetta Companion Online",
+      title: "Zetta Companion Ready",
       detail:
-        "Eclipsing Guard armed · Monitoring burned vaults for exposed deposits & live Uniswap V3 tick drift.",
+        "Auto-Rescue Sentinel is watching burned vaults and live Uniswap V3 LP ranges on Sepolia.",
     },
   ]);
 
-  // A2A ENSv2 Discovery state
   const [lookupInput, setLookupInput] = useState(ensLabel || "demoagent");
   const [lookingUp, setLookingUp] = useState(false);
   const [discoveredCard, setDiscoveredCard] = useState<DiscoveredAgentCard | null>(null);
@@ -180,10 +176,6 @@ export function AgentCompanionPanel({
     ]);
   }, []);
 
-  /**
-   * Executes an autonomous EIP-7702 rescue sweep from an exposed burned vault
-   * straight into the current veiled vault (`activeVaultIndex`).
-   */
   const runRescueSweep = useCallback(
     async (exposedVault: VaultSecurityProof, autoTriggered: boolean) => {
       if (rescuingIndex !== null) return;
@@ -195,7 +187,7 @@ export function AgentCompanionPanel({
         title: autoTriggered
           ? `Sentinel Alert: Exposed funds on Vault #${exposedVault.index}`
           : `Rescuing exposed Vault #${exposedVault.index}`,
-        detail: `Detected ${Number(amtEth).toFixed(5)} ETH on burned address ${exposedVault.address.slice(0, 8)}… — firing EIP-7702 rescue sweep into veiled Vault #${activeVaultIndex}.`,
+        detail: `Found ${Number(amtEth).toFixed(5)} ETH on burned vault ${exposedVault.address.slice(0, 8)}… — sweeping into hidden Vault #${activeVaultIndex}.`,
       });
 
       try {
@@ -219,7 +211,7 @@ export function AgentCompanionPanel({
         pushFeed({
           level: "success",
           title: `Autonomous Rescue Confirmed (Vault #${exposedVault.index} → Vault #${activeVaultIndex})`,
-          detail: `Swept ${Number(amtEth).toFixed(5)} ETH off exposed key back to 0.000000 ETH.`,
+          detail: `Swept ${Number(amtEth).toFixed(5)} ETH off the exposed key back to 0.000000 ETH.`,
           txHash: data.txHash,
         });
 
@@ -228,7 +220,7 @@ export function AgentCompanionPanel({
       } catch (err) {
         pushFeed({
           level: "alert",
-          title: `Rescue Sweep Failed on Vault #${exposedVault.index}`,
+          title: `Rescue Failed on Vault #${exposedVault.index}`,
           detail: err instanceof Error ? err.message : "Unknown error",
         });
       } finally {
@@ -238,7 +230,6 @@ export function AgentCompanionPanel({
     [activeVaultIndex, customTokens, mnemonic, onRefreshState, pushFeed, rescuingIndex]
   );
 
-  // Autonomous Eclipsing Guard Sentinel loop: auto-rescues any burned vault that receives funds!
   useEffect(() => {
     if (!policy.autoRescueSentinel || rescuingIndex !== null || exposedBurnedVaults.length === 0) {
       return;
@@ -254,14 +245,11 @@ export function AgentCompanionPanel({
     return () => clearTimeout(timer);
   }, [activeVaultIndex, exposedBurnedVaults, policy.autoRescueSentinel, rescuingIndex, runRescueSweep]);
 
-  /**
-   * Executes a planned tool action atomically via Zetta's EIP-7702 Burn-and-Rotate pipeline.
-   */
   const executePlan = useCallback(
     async (plan: AgentActionPlan) => {
       setPlanError(null);
       if (!plan.policyApproved) {
-        setPlanError("Action blocked by Agent Policy Guardrails. Raise spend cap or reduce amount.");
+        setPlanError("Blocked by your Agent Policy Guardrails. Raise Max Spend or lower the amount.");
         return;
       }
 
@@ -274,7 +262,7 @@ export function AgentCompanionPanel({
           pushFeed({
             level: exposedBurnedVaults.length > 0 || outOfRange > 0 ? "alert" : "success",
             title: "Quantum Posture & Uniswap LP Audit Complete",
-            detail: `Active Vault #${activeVaultIndex} is VEILED (nonce 0). Exposed burned vaults with funds: ${exposedBurnedVaults.length}. Uniswap V3 LP positions: ${positions.length} (${outOfRange} out of range).`,
+            detail: `Active Vault #${activeVaultIndex} is shielded (nonce 0). Burned vaults with stranded funds: ${exposedBurnedVaults.length}. Uniswap V3 LP positions: ${positions.length} (${outOfRange} out of range).`,
           });
           if (exposedBurnedVaults.length > 0) {
             await runRescueSweep(exposedBurnedVaults[0], false);
@@ -286,13 +274,13 @@ export function AgentCompanionPanel({
         if (act.kind === "rotate_shield") {
           await onExecuteRotation({
             calls: [],
-            actionTitle: "Agent Companion: Orbital Shield Rotation",
-            actionDetail: `Swept full portfolio & rotated ${fullEnsName} to fresh veiled Vault #${activeVaultIndex + 1}`,
+            actionTitle: "Agent: Shield Rotation",
+            actionDetail: `Swept portfolio & rotated ${fullEnsName} to fresh Vault #${activeVaultIndex + 1}`,
           });
           pushFeed({
             level: "success",
-            title: "Agent Executed Orbital Shield Rotation",
-            detail: `Rotated Vault #${activeVaultIndex} → Vault #${activeVaultIndex + 1} with 0 wei residual.`,
+            title: "Agent Rotated Shield",
+            detail: `Rotated Vault #${activeVaultIndex} → Vault #${activeVaultIndex + 1} with 0 wei left behind.`,
           });
           setCurrentPlan(null);
           return;
@@ -311,7 +299,7 @@ export function AgentCompanionPanel({
             const res = await resolveEnsViaUniversalResolver(act.recipient);
             resolvedAddr = res.address;
           }
-          if (!resolvedAddr) throw new Error(`Could not resolve recipient ${act.recipient} on Sepolia ENSv2.`);
+          if (!resolvedAddr) throw new Error(`Could not resolve ${act.recipient} on Sepolia ENSv2.`);
 
           const parsedAmt = parseUnits(act.amount, tokenCoin.token.decimals);
           const calls = buildSendCalls({
@@ -323,7 +311,7 @@ export function AgentCompanionPanel({
           await onExecuteRotation({
             calls,
             actionTitle: `Agent Paid ${act.amount} ${tokenCoin.token.symbol} → ${act.recipient}`,
-            actionDetail: `Resolved via ENSv2 & atomically rotated ${fullEnsName} to Vault #${activeVaultIndex + 1}`,
+            actionDetail: `Resolved via ENSv2 & rotated ${fullEnsName} to Vault #${activeVaultIndex + 1}`,
           });
           pushFeed({
             level: "success",
@@ -378,13 +366,13 @@ export function AgentCompanionPanel({
 
           await onExecuteRotation({
             calls,
-            actionTitle: `Agent Uniswap Swap ${act.amountIn} ${tokenInCoin.token.symbol} → ${tokenOutCoin.token.symbol}`,
-            actionDetail: `Quoted via ${quoteData.source} (~${outFmt} ${tokenOutCoin.token.symbol}) · Routed to veiled Vault #${activeVaultIndex + 1}`,
+            actionTitle: `Agent Swapped ${act.amountIn} ${tokenInCoin.token.symbol} → ${tokenOutCoin.token.symbol}`,
+            actionDetail: `Quoted via ${quoteData.source} (~${outFmt} ${tokenOutCoin.token.symbol}) · Routed to Vault #${activeVaultIndex + 1}`,
           });
           pushFeed({
             level: "success",
             title: `Agent Swapped ${act.amountIn} ${tokenInCoin.token.symbol} → ${outFmt} ${tokenOutCoin.token.symbol}`,
-            detail: `Quote source: ${quoteData.source} · Atomically rotated to Vault #${activeVaultIndex + 1}.`,
+            detail: `Quote source: ${quoteData.source} · Rotated atomically to Vault #${activeVaultIndex + 1}.`,
           });
           setCurrentPlan(null);
           return;
@@ -404,12 +392,12 @@ export function AgentCompanionPanel({
           await onExecuteRotation({
             calls,
             actionTitle: `Agent Minted Uniswap V3 WETH/${act.pairSymbol} LP NFT`,
-            actionDetail: `Zapped ${act.ethAmount} ETH into range [${tickLower}, ${tickUpper}] straight into veiled Vault #${activeVaultIndex + 1}`,
+            actionDetail: `Zapped ${act.ethAmount} ETH into range [${tickLower}, ${tickUpper}] into Vault #${activeVaultIndex + 1}`,
           });
           pushFeed({
             level: "success",
-            title: `Agent Zapped ${act.ethAmount} ETH into WETH/${act.pairSymbol} LP`,
-            detail: `Active tick range [${tickLower}, ${tickUpper}] minted into Vault #${activeVaultIndex + 1}.`,
+            title: `Agent Minted WETH/${act.pairSymbol} LP Position`,
+            detail: `Active tick range [${tickLower}, ${tickUpper}] created in Vault #${activeVaultIndex + 1}.`,
           });
           setCurrentPlan(null);
         }
@@ -457,10 +445,10 @@ export function AgentCompanionPanel({
       setCurrentPlan(data);
       pushFeed({
         level: "info",
-        title: `Planned (${data.engine}): ${data.summary}`,
+        title: `Planned: ${data.summary}`,
         detail: data.policyApproved
-          ? "All 4 policy guardrails passed."
-          : "Blocked by spend/balance guardrail.",
+          ? `Engine: ${data.engine} · All 4 guardrails passed.`
+          : "Blocked by spend or balance guardrail.",
       });
 
       if (policy.autonomousMode && data.policyApproved) {
@@ -473,10 +461,6 @@ export function AgentCompanionPanel({
     }
   };
 
-  /**
-   * 1-Click Demo Trigger: sends 0.005 Sepolia ETH to the user's OLD burned Vault #0
-   * so judges watch Eclipsing Guard Sentinel detect exposed funds & autonomously sweep them back to 0 wei!
-   */
   const handleSimulateMistakenDeposit = async () => {
     const burned0 = vaultChain.find((v) => v.index === 0);
     if (!burned0 || activeVaultIndex === 0) return;
@@ -484,8 +468,8 @@ export function AgentCompanionPanel({
     setSimulatingMistake(true);
     pushFeed({
       level: "alert",
-      title: "Demo: Simulating mistaken 0.005 ETH deposit to burned Vault #0…",
-      detail: `Sending 0.005 ETH directly to old exposed address ${burned0.address.slice(0, 8)}… instead of ${fullEnsName}.`,
+      title: "Demo: Sending 0.005 ETH to burned Vault #0…",
+      detail: `Simulating someone paying old exposed address ${burned0.address.slice(0, 8)}… instead of ${fullEnsName}.`,
     });
     try {
       const res = await fetch("/api/faucet", {
@@ -498,10 +482,10 @@ export function AgentCompanionPanel({
 
       pushFeed({
         level: "alert",
-        title: "0.005 ETH landed on EXPOSED Vault #0!",
+        title: "0.005 ETH landed on exposed Vault #0!",
         detail: policy.autoRescueSentinel
-          ? "Eclipsing Guard Sentinel armed — triggering autonomous EIP-7702 rescue sweep…"
-          : "Enable Auto-Rescue Sentinel or click Rescue Now to recover.",
+          ? "Auto-Rescue Sentinel detected it — launching autonomous EIP-7702 rescue sweep…"
+          : "Click Rescue Now below to sweep it safely.",
         txHash: data.txHash,
       });
 
@@ -551,11 +535,11 @@ export function AgentCompanionPanel({
       await onExecuteRotation({
         calls,
         actionTitle: `A2A Payment: 0.002 ETH → ${discoveredCard.ensName}`,
-        actionDetail: `Verified quantum-shielded vault (${discoveredCard.barycenter.currentVeiledVault.slice(0, 8)}…) via ENSv2 & rotated sender vault`,
+        actionDetail: `Verified hidden vault (${discoveredCard.barycenter.currentVeiledVault.slice(0, 8)}…) via ENSv2 & rotated sender vault`,
       });
       pushFeed({
         level: "success",
-        title: `A2A Payment Settled → ${discoveredCard.ensName}`,
+        title: `A2A Payment Sent → ${discoveredCard.ensName}`,
         detail: `Paid 0.002 ETH to verified nonce-0 vault & rotated sender to Vault #${activeVaultIndex + 1}.`,
       });
     } catch (err) {
@@ -576,28 +560,30 @@ export function AgentCompanionPanel({
   const mcpUrl = `${origin}/api/mcp`;
 
   return (
-    <section className="star-plate reticle-corners rounded-xl p-5 sm:p-6 space-y-4">
-      {/* Header & Sub-tab Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-md bg-[#E8B968]/12 border border-[#E8B968]/32 flex items-center justify-center">
-            <Bot className="w-4 h-4 text-[#E8B968]" />
-          </div>
-          <div>
-            <h2 className="font-serif text-xl font-semibold text-[#FFF6E3] leading-tight">
-              Zetta Companion Agent
-            </h2>
-            <p className="text-[11px] font-mono text-[#8E877B]">
-              Autonomous Uniswap V3 Pilot · Eclipsing Guard · ENSv2 A2A / MCP
-            </p>
+    <div className="space-y-6">
+      {/* Clean Agent Header & 3 Sub-Tabs */}
+      <div className="zetta-card rounded-2xl p-6 sm:p-7 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-[#F2C166]/15 border border-[#F2C166]/30 flex items-center justify-center shrink-0">
+              <Bot className="w-6 h-6 text-[#F2C166]" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-white">Zetta Companion Agent</h2>
+              <p className="text-sm text-[#A3B0C6]">
+                Trade on Uniswap, rescue exposed vaults, and discover ENSv2 agents with built-in
+                post-quantum rotation.
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="inline-flex p-0.5 rounded-md bg-[#07070F] border border-[#E8B968]/18">
+        {/* Sub-Tabs */}
+        <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-xl bg-[#090C14] border border-white/10">
           {[
             { id: "pilot", label: "Command Bar", icon: Terminal },
-            { id: "sentinel", label: "Eclipsing Guard", icon: Radio },
-            { id: "passport", label: "A2A / MCP", icon: Compass },
+            { id: "sentinel", label: "Auto-Rescue Sentinel", icon: Radio },
+            { id: "passport", label: "A2A & MCP Passport", icon: Compass },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = subTab === tab.id;
@@ -605,226 +591,228 @@ export function AgentCompanionPanel({
               <button
                 key={tab.id}
                 onClick={() => setSubTab(tab.id as "pilot" | "sentinel" | "passport")}
-                className={`px-2.5 py-1.5 rounded text-[11px] font-mono uppercase tracking-[0.08em] transition flex items-center gap-1.5 ${
-                  active
-                    ? "bg-[#E8B968]/18 text-[#FFF6E3] border border-[#E8B968]/35"
-                    : "text-[#8E877B] hover:text-[#EDE8DC]"
+                className={`py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 ${
+                  active ? "bg-[#1B253E] text-white" : "text-[#94A3B8] hover:text-white"
                 }`}
               >
-                <Icon className="w-3 h-3" />
-                <span>{tab.label}</span>
+                <Icon className={`w-4 h-4 ${active ? "text-[#F2C166]" : ""}`} />
+                <span className="truncate">{tab.label}</span>
               </button>
             );
           })}
         </div>
-      </div>
 
-      {/* SUB-TAB 1: NATURAL-LANGUAGE COMMAND BAR + POLICY GUARDRAILS */}
-      {subTab === "pilot" && (
-        <div className="space-y-3.5">
-          {/* Policy Guardrail Strip */}
-          <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono">
-            <button
-              type="button"
-              onClick={cycleMaxSpend}
-              className="px-2.5 py-1 rounded-sm bg-[#0A0A15] border border-[#E8B968]/25 text-[#F6DFB0] hover:border-[#E8B968] transition"
-              title="Click to adjust autonomous spend guardrail"
-            >
-              MAX SPEND: {policy.maxEthPerAction} ETH ↻
-            </button>
-            <span className="px-2.5 py-1 rounded-sm bg-[#0A0A15] border border-[#E8B968]/16 text-[#9A9387]">
-              PROTOCOLS: UNISWAP V3 · ENSv2
-            </span>
-            <span className="px-2.5 py-1 rounded-sm bg-[#7EB2FF]/12 border border-[#7EB2FF]/30 text-[#B8D5FF]">
-              PQ ROTATION: ALWAYS ON
-            </span>
-            <label className="ml-auto flex items-center gap-1.5 text-[#D5C9B4] cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={policy.autonomousMode}
-                onChange={(e) => setPolicy((p) => ({ ...p, autonomousMode: e.target.checked }))}
-                className="accent-[#E8B968]"
-              />
-              AUTO-EXECUTE
-            </label>
-          </div>
-
-          {/* Prompt Form */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSubmitPrompt();
-            }}
-            className="flex gap-2"
-          >
-            <input
-              type="text"
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder='Command agent: "Swap 0.005 ETH to UNI", "LP 0.01 ETH WETH/UNI", "Pay zetta.eth 0.002 ETH"…'
-              className="flex-1 rounded-lg bg-[#07070F] border border-[#E8B968]/25 focus:border-[#E8B968] outline-none px-3.5 py-2.5 text-xs sm:text-sm text-[#FFF6E3] placeholder:text-[#5A554E]"
-            />
-            <button
-              type="submit"
-              disabled={planning || executing || !prompt.trim()}
-              className="px-4 py-2.5 rounded-lg bg-gradient-to-r from-[#E8B968] to-[#D9A24B] hover:brightness-105 disabled:opacity-40 text-[#090912] font-semibold text-xs font-mono uppercase tracking-[0.1em] flex items-center gap-1.5 shrink-0 transition"
-            >
-              {planning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
-              {planning ? "Planning" : "Plan"}
-            </button>
-          </form>
-
-          {/* 1-Click Demo Prompt Chips */}
-          <div className="flex flex-wrap gap-1.5">
-            {QUICK_PROMPTS.map((q) => (
-              <button
-                key={q.label}
-                type="button"
-                disabled={planning || executing}
-                onClick={() => handleSubmitPrompt(q.prompt)}
-                className="px-2.5 py-1 rounded bg-[#0C0C18] hover:bg-[#151529] border border-[#E8B968]/16 hover:border-[#E8B968]/40 text-[11px] font-mono text-[#D5C9B4] hover:text-[#FFF6E3] transition"
-              >
-                {q.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Structured Plan & Guardrail Review Card */}
-          {currentPlan && (
-            <div className="p-4 rounded-lg bg-[#07070F] border border-[#7EB2FF]/30 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#7EB2FF] flex items-center gap-1.5">
-                    <Sparkles className="w-3 h-3" />
-                    AGENT PLAN · {currentPlan.engine}
-                  </div>
-                  <div className="text-sm font-semibold text-[#FFF6E3] mt-0.5">
-                    {currentPlan.summary}
-                  </div>
-                </div>
-                <span
-                  className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-sm border shrink-0 ${
-                    currentPlan.policyApproved
-                      ? "bg-[#7EB2FF]/15 text-[#B8D5FF] border-[#7EB2FF]/35"
-                      : "bg-[#D9664C]/15 text-[#EB8A72] border-[#D9664C]/35"
-                  }`}
+        {/* SUB-TAB 1: COMMAND BAR */}
+        {subTab === "pilot" && (
+          <div className="space-y-5">
+            {/* Guardrail Strip */}
+            <div className="p-4 rounded-xl bg-[#0A0E18] border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={cycleMaxSpend}
+                  className="px-3 py-1.5 rounded-lg bg-[#151D31] hover:bg-[#1E2A46] border border-[#F2C166]/35 text-[#FAE0A8] font-mono font-medium transition"
+                  title="Click to cycle max spend cap"
                 >
-                  {currentPlan.policyApproved ? "Guardrails Passed" : "Blocked"}
+                  Max Spend: {policy.maxEthPerAction} ETH ↻
+                </button>
+                <span className="px-3 py-1.5 rounded-lg bg-[#7BB6FF]/12 border border-[#7BB6FF]/30 text-[#C5DFFF] font-medium">
+                  Post-Quantum Rotation: Always On
                 </span>
               </div>
 
-              <ol className="space-y-1 text-xs text-[#A9A295] list-decimal list-inside">
-                {currentPlan.reasoning.map((step, i) => (
-                  <li key={i}>{step}</li>
-                ))}
-              </ol>
+              <label className="flex items-center gap-2 text-sm text-[#CBD5E1] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={policy.autonomousMode}
+                  onChange={(e) => setPolicy((p) => ({ ...p, autonomousMode: e.target.checked }))}
+                  className="w-4 h-4 accent-[#F2C166]"
+                />
+                Auto-execute within cap
+              </label>
+            </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
-                {currentPlan.guardrailChecks.map((g) => (
-                  <div
-                    key={g.label}
-                    className={`px-2.5 py-1.5 rounded text-[11px] font-mono border flex items-start gap-1.5 ${
-                      g.passed
-                        ? "bg-[#7EB2FF]/[0.05] border-[#7EB2FF]/20 text-[#C8DCFF]"
-                        : "bg-[#D9664C]/[0.1] border-[#D9664C]/35 text-[#F4B4A4]"
+            {/* Prompt Input */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSubmitPrompt();
+              }}
+              className="flex flex-col sm:flex-row gap-2.5"
+            >
+              <input
+                type="text"
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder='e.g. "Swap 0.005 ETH to UNI" or "Pay zetta.eth 0.002 ETH"'
+                className="flex-1 rounded-xl bg-[#090C14] border border-white/15 focus:border-[#F2C166] outline-none px-4 py-3.5 text-sm text-white placeholder:text-[#64748B]"
+              />
+              <button
+                type="submit"
+                disabled={planning || executing || !prompt.trim()}
+                className="px-6 py-3.5 rounded-xl bg-[#F2C166] hover:bg-[#F7CF82] disabled:opacity-40 text-[#080B12] font-bold text-sm flex items-center justify-center gap-2 shrink-0 transition"
+              >
+                {planning ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Zap className="w-4 h-4" />
+                )}
+                {planning ? "Planning…" : "Plan Action"}
+              </button>
+            </form>
+
+            {/* Quick Prompt Pills */}
+            <div className="space-y-2">
+              <div className="text-xs font-medium text-[#94A3B8]">Quick commands:</div>
+              <div className="flex flex-wrap gap-2">
+                {QUICK_PROMPTS.map((q) => (
+                  <button
+                    key={q.label}
+                    type="button"
+                    disabled={planning || executing}
+                    onClick={() => handleSubmitPrompt(q.prompt)}
+                    className="px-3.5 py-2 rounded-lg bg-[#121829] hover:bg-[#1A233A] border border-white/10 text-xs font-medium text-[#E2E8F0] hover:text-white transition"
+                  >
+                    {q.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Planned Action Review */}
+            {currentPlan && (
+              <div className="p-5 rounded-xl bg-[#121829] border border-[#7BB6FF]/35 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-mono text-[#7BB6FF] flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Planner: {currentPlan.engine}
+                    </div>
+                    <div className="text-base font-bold text-white mt-1">{currentPlan.summary}</div>
+                  </div>
+                  <span
+                    className={`text-xs font-semibold px-3 py-1 rounded-full ${
+                      currentPlan.policyApproved
+                        ? "bg-[#7BB6FF]/15 text-[#C5DFFF]"
+                        : "bg-rose-500/15 text-rose-300"
                     }`}
                   >
-                    {g.passed ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#7EB2FF] shrink-0 mt-0.5" />
-                    ) : (
-                      <AlertTriangle className="w-3.5 h-3.5 text-[#EB8A72] shrink-0 mt-0.5" />
-                    )}
-                    <div>
-                      <div className="font-semibold text-[10px] uppercase">{g.label}</div>
-                      <div className="text-[10px] opacity-80">{g.detail}</div>
+                    {currentPlan.policyApproved ? "Guardrails Passed" : "Blocked by Policy"}
+                  </span>
+                </div>
+
+                <ol className="space-y-1.5 text-sm text-[#CBD5E1] list-decimal list-inside">
+                  {currentPlan.reasoning.map((step, i) => (
+                    <li key={i}>{step}</li>
+                  ))}
+                </ol>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {currentPlan.guardrailChecks.map((g) => (
+                    <div
+                      key={g.label}
+                      className={`p-3 rounded-lg border text-xs flex items-start gap-2 ${
+                        g.passed
+                          ? "bg-[#0A0E18] border-[#7BB6FF]/25 text-[#E2E8F0]"
+                          : "bg-rose-500/10 border-rose-500/35 text-rose-200"
+                      }`}
+                    >
+                      {g.passed ? (
+                        <CheckCircle2 className="w-4 h-4 text-[#7BB6FF] shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                      )}
+                      <div>
+                        <div className="font-semibold text-white">{g.label}</div>
+                        <div className="text-[#94A3B8] mt-0.5">{g.detail}</div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={executing || !currentPlan.policyApproved}
+                    onClick={() => executePlan(currentPlan)}
+                    className="flex-1 py-3 rounded-xl bg-[#7BB6FF] hover:bg-[#9CC9FF] disabled:opacity-40 text-[#080B12] font-bold text-sm flex items-center justify-center gap-2 transition"
+                  >
+                    {executing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Executing Atomic EIP-7702 Plan…</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>Approve &amp; Execute Plan</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={executing}
+                    onClick={() => setCurrentPlan(null)}
+                    className="px-4 py-3 rounded-xl bg-white/8 hover:bg-white/14 text-sm font-medium text-[#CBD5E1] transition"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
+            )}
 
-              <div className="flex items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  disabled={executing || !currentPlan.policyApproved}
-                  onClick={() => executePlan(currentPlan)}
-                  className="flex-1 py-2.5 rounded-lg bg-gradient-to-r from-[#7EB2FF] to-[#B8D5FF] hover:brightness-105 disabled:opacity-35 text-[#070812] font-semibold text-xs font-mono uppercase tracking-[0.1em] flex items-center justify-center gap-2 transition"
-                >
-                  {executing ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Executing Atomic EIP-7702 Plan…</span>
-                    </>
-                  ) : (
-                    <>
-                      <Orbit className="w-3.5 h-3.5" />
-                      <span>Approve &amp; Execute Atomic Plan</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  disabled={executing}
-                  onClick={() => setCurrentPlan(null)}
-                  className="px-3 py-2.5 rounded-lg bg-[#111120] border border-[#E8B968]/18 text-xs font-mono text-[#9A9387] hover:text-[#FFF6E3] transition"
-                >
-                  Dismiss
-                </button>
+            {planError && (
+              <div className="p-3.5 rounded-xl bg-rose-500/12 border border-rose-500/35 text-sm text-rose-200">
+                {planError}
               </div>
-            </div>
-          )}
+            )}
+          </div>
+        )}
 
-          {planError && (
-            <div className="p-3 rounded-lg bg-[#D9664C]/12 border border-[#D9664C]/35 text-xs text-[#F4B4A4]">
-              {planError}
-            </div>
-          )}
-        </div>
-      )}
+        {/* SUB-TAB 2: AUTO-RESCUE SENTINEL & LP WATCHDOG */}
+        {subTab === "sentinel" && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Key Exposure Watch */}
+              <div className="p-5 rounded-xl bg-[#121829] border border-white/10 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-white flex items-center gap-2">
+                    <Flame className="w-4 h-4 text-[#F2C166]" />
+                    Burned-Vault Rescue
+                  </span>
+                  <label className="flex items-center gap-2 text-xs font-semibold text-[#C5DFFF] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={policy.autoRescueSentinel}
+                      onChange={(e) =>
+                        setPolicy((p) => ({ ...p, autoRescueSentinel: e.target.checked }))
+                      }
+                      className="w-4 h-4 accent-[#7BB6FF]"
+                    />
+                    {policy.autoRescueSentinel ? "Active" : "Paused"}
+                  </label>
+                </div>
+                <p className="text-xs text-[#A3B0C6] leading-relaxed">
+                  If someone mistakenly sends funds to an old burned address, the Sentinel detects
+                  it and autonomously sweeps 100% into hidden Vault #{activeVaultIndex}.
+                </p>
 
-      {/* SUB-TAB 2: AUTONOMOUS ECLIPSING GUARD SENTINEL & LP WATCHDOG */}
-      {subTab === "sentinel" && (
-        <div className="space-y-3.5">
-          {/* Sentinel Controls & Demo Trigger */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-lg bg-[#07070F] border border-[#E8B968]/22 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#E8B968] flex items-center gap-1.5">
-                  <Flame className="w-3.5 h-3.5" /> Key Exposure Watch
-                </span>
-                <label className="flex items-center gap-1.5 text-[10px] font-mono text-[#B8D5FF] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={policy.autoRescueSentinel}
-                    onChange={(e) =>
-                      setPolicy((p) => ({ ...p, autoRescueSentinel: e.target.checked }))
-                    }
-                    className="accent-[#7EB2FF]"
-                  />
-                  {policy.autoRescueSentinel ? "AUTO-RESCUE ON" : "PAUSED"}
-                </label>
-              </div>
-              <p className="text-[11px] text-[#9A9387] leading-relaxed">
-                Watches all burned vaults. If funds ever arrive on an exposed key, Zetta
-                autonomously fires an EIP-7702 rescue sweep into veiled Vault #{activeVaultIndex}.
-              </p>
-
-              <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="button"
                   disabled={activeVaultIndex === 0 || simulatingMistake || rescuingIndex !== null}
                   onClick={handleSimulateMistakenDeposit}
-                  className="w-full py-2 px-3 rounded bg-[#D9664C]/15 hover:bg-[#D9664C]/25 disabled:opacity-35 border border-[#D9664C]/40 text-[#F4B4A4] font-mono text-[11px] transition flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 px-3.5 rounded-xl bg-[#F2C166]/14 hover:bg-[#F2C166]/24 disabled:opacity-40 border border-[#F2C166]/35 text-[#FAE0A8] font-semibold text-xs transition flex items-center justify-center gap-2"
                 >
                   {simulatingMistake ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <AlertTriangle className="w-3.5 h-3.5" />
+                    <AlertTriangle className="w-4 h-4" />
                   )}
                   {activeVaultIndex === 0
-                    ? "Rotate Once First to Unlock Demo"
+                    ? "Make 1 Tx First to Unlock Demo"
                     : simulatingMistake
-                      ? "Sending to Burned Vault #0…"
-                      : "Simulate Mistaken Deposit → Vault #0 (+0.005 ETH)"}
+                      ? "Sending 0.005 ETH to Burned Vault #0…"
+                      : "Demo: Send 0.005 ETH to Burned Vault #0"}
                 </button>
 
                 {exposedBurnedVaults.map((v) => (
@@ -833,258 +821,271 @@ export function AgentCompanionPanel({
                     type="button"
                     disabled={rescuingIndex !== null}
                     onClick={() => runRescueSweep(v, false)}
-                    className="w-full py-2 px-3 rounded bg-[#7EB2FF]/15 hover:bg-[#7EB2FF]/25 border border-[#7EB2FF]/40 text-[#E5F0FF] font-mono text-[11px] flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 px-3.5 rounded-xl bg-[#7BB6FF] hover:bg-[#9CC9FF] text-[#080B12] font-bold text-xs flex items-center justify-center gap-2"
                   >
                     {rescuingIndex === v.index ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <ShieldCheck className="w-4 h-4" />
                     )}
                     Rescue {Number(formatEther(v.ethBalance)).toFixed(4)} ETH from Vault #{v.index}
                   </button>
                 ))}
               </div>
-            </div>
 
-            {/* Uniswap V3 LP Range Watchdog */}
-            <div className="p-3.5 rounded-lg bg-[#07070F] border border-[#7EB2FF]/22 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#B8D5FF] flex items-center gap-1.5">
-                  <Activity className="w-3.5 h-3.5" /> Uniswap V3 LP Watchdog
-                </span>
-                <span className="text-[10px] font-mono text-[#E8B968]">
-                  {positions.length} MONITORED
-                </span>
-              </div>
-              {lpHealth.length === 0 ? (
-                <p className="text-[11px] text-[#8E877B] leading-relaxed">
-                  No active Uniswap V3 LP positions yet. Mint a position via Command Bar or Add LP to
-                  activate live `slot0().tick` drift monitoring.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {lpHealth.map((h) => (
-                    <div
-                      key={h.tokenId}
-                      className="p-2.5 rounded bg-[#0C0D1A] border border-[#7EB2FF]/18 text-[11px] space-y-1"
-                    >
-                      <div className="flex items-center justify-between font-mono">
-                        <span className="text-[#FFF6E3] font-semibold">
-                          {h.pair} (#{h.tokenId})
-                        </span>
-                        <span
-                          className={`text-[10px] uppercase px-1.5 py-0.5 rounded-sm ${
-                            h.status === "healthy"
-                              ? "bg-[#7EB2FF]/15 text-[#B8D5FF]"
-                              : h.status === "drifting"
-                                ? "bg-[#E8B968]/15 text-[#E8B968]"
-                                : "bg-[#D9664C]/18 text-[#EB8A72]"
-                          }`}
-                        >
-                          {h.status === "healthy"
-                            ? `In Range · ${h.marginPercent}% margin`
-                            : h.status === "drifting"
-                              ? `Near Edge · ${h.marginPercent}%`
-                              : "Out of Range"}
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-[#9A9387]">{h.detail}</div>
-                    </div>
-                  ))}
+              {/* Uniswap V3 LP Watchdog */}
+              <div className="p-5 rounded-xl bg-[#121829] border border-white/10 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-white flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-[#7BB6FF]" />
+                    Uniswap V3 LP Watchdog
+                  </span>
+                  <span className="text-xs font-mono text-[#A3B0C6]">{positions.length} active</span>
                 </div>
-              )}
+                {lpHealth.length === 0 ? (
+                  <p className="text-xs text-[#94A3B8] leading-relaxed">
+                    No Uniswap V3 positions yet. Mint a position via Wallet → Add LP or the Command
+                    Bar to monitor live tick range health.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {lpHealth.map((h) => (
+                      <div
+                        key={h.tokenId}
+                        className="p-3 rounded-lg bg-[#0A0E18] border border-white/8 space-y-1"
+                      >
+                        <div className="flex items-center justify-between text-xs font-semibold">
+                          <span className="text-white">
+                            {h.pair} (#{h.tokenId})
+                          </span>
+                          <span
+                            className={
+                              h.status === "healthy"
+                                ? "text-[#7BB6FF]"
+                                : h.status === "drifting"
+                                  ? "text-[#F2C166]"
+                                  : "text-rose-400"
+                            }
+                          >
+                            {h.status === "healthy"
+                              ? `In Range (${h.marginPercent}% margin)`
+                              : h.status === "drifting"
+                                ? `Near Edge (${h.marginPercent}%)`
+                                : "Out of Range"}
+                          </span>
+                        </div>
+                        <div className="text-xs text-[#94A3B8]">{h.detail}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
 
-          {/* Live Agent Activity Feed */}
-          <div className="p-3.5 rounded-lg bg-[#07070F] border border-[#E8B968]/16 space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.16em] text-[#B8AE9A]">
-              <span>Live Agent Telemetry Log</span>
-              <span>{feed.length} events</span>
-            </div>
-            <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-              {feed.map((item) => (
-                <div
-                  key={item.id}
-                  className="p-2.5 rounded bg-[#0C0C17] border border-[#E8B968]/10 text-xs flex items-start justify-between gap-2"
-                >
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2 font-mono text-[11px]">
-                      <span className="text-[#6F685E]">{item.timestamp}</span>
+            {/* Clean Activity Log */}
+            <div className="p-5 rounded-xl bg-[#0A0E18] border border-white/10 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-white">Live Agent Activity Log</span>
+                <span className="text-xs text-[#94A3B8]">{feed.length} events</span>
+              </div>
+              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                {feed.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-3.5 rounded-lg bg-[#121829] border border-white/6 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
                       <span
                         className={
                           item.level === "success"
-                            ? "text-[#B8D5FF] font-semibold"
+                            ? "font-semibold text-[#7BB6FF]"
                             : item.level === "alert"
-                              ? "text-[#EB8A72] font-semibold"
-                              : "text-[#E8B968] font-semibold"
+                              ? "font-semibold text-[#F2C166]"
+                              : "font-semibold text-white"
                         }
                       >
                         {item.title}
                       </span>
+                      <span className="font-mono text-[#64748B] shrink-0">{item.timestamp}</span>
                     </div>
-                    <div className="text-[11px] text-[#9A9387]">{item.detail}</div>
+                    <div className="text-xs text-[#A3B0C6]">{item.detail}</div>
                     {item.txHash && (
                       <a
                         href={`${ETHERSCAN_SEPOLIA}/tx/${item.txHash}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[10px] font-mono text-[#E8B968] hover:text-[#FFF6E3]"
+                        className="inline-flex items-center gap-1 text-xs font-mono text-[#FAE0A8] hover:text-white pt-0.5"
                       >
-                        View Autonomous EIP-7702 Tx <ExternalLink className="w-2.5 h-2.5" />
+                        View Autonomous EIP-7702 Tx <ExternalLink className="w-3 h-3" />
                       </a>
                     )}
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* SUB-TAB 3: A2A ENSv2 AGENT DISCOVERY & MCP SERVER PASSPORT */}
-      {subTab === "passport" && (
-        <div className="space-y-3.5">
-          {/* Your Live Machine-Readable Endpoints */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-mono">
-            <div className="p-3 rounded-lg bg-[#07070F] border border-[#E8B968]/22 space-y-1.5">
-              <div className="text-[10px] uppercase tracking-[0.14em] text-[#E8B968]">
-                Your A2A Agent Card (ENSv2)
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <a
-                  href={myCardUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[#FFF6E3] hover:text-[#E8B968] truncate text-[11px]"
-                >
-                  /api/agent/{ensLabel || "demoagent"}/card
-                </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(myCardUrl);
-                    setCopiedEndpoint("card");
-                    setTimeout(() => setCopiedEndpoint(null), 1500);
-                  }}
-                  className="p-1 text-[#B8AE9A] hover:text-[#FFF6E3]"
-                >
-                  {copiedEndpoint === "card" ? <Check className="w-3.5 h-3.5 text-[#E8B968]" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-lg bg-[#07070F] border border-[#7EB2FF]/22 space-y-1.5">
-              <div className="text-[10px] uppercase tracking-[0.14em] text-[#B8D5FF]">
-                MCP JSON-RPC Tool Server
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <a
-                  href={mcpUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[#E5F0FF] hover:text-[#B8D5FF] truncate text-[11px]"
-                >
-                  /api/mcp (4 Sepolia tools)
-                </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(mcpUrl);
-                    setCopiedEndpoint("mcp");
-                    setTimeout(() => setCopiedEndpoint(null), 1500);
-                  }}
-                  className="p-1 text-[#B8AE9A] hover:text-[#FFF6E3]"
-                >
-                  {copiedEndpoint === "mcp" ? <Check className="w-3.5 h-3.5 text-[#7EB2FF]" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
+                ))}
               </div>
             </div>
           </div>
+        )}
 
-          {/* Interactive A2A ENSv2 Agent Lookup & Pay */}
-          <form onSubmit={handleDiscoverAgent} className="flex gap-2">
-            <div className="relative flex-1 flex items-center">
-              <input
-                type="text"
-                value={lookupInput}
-                onChange={(e) => setLookupInput(e.target.value)}
-                placeholder="demoagent"
-                className="w-full rounded-lg bg-[#07070F] border border-[#7EB2FF]/25 focus:border-[#7EB2FF] outline-none pl-3.5 pr-24 py-2.5 text-xs font-mono text-[#E5F0FF]"
-              />
-              <span className="absolute right-3 text-[11px] font-mono text-[#7EB2FF]">
-                .zetta.eth
-              </span>
-            </div>
-            <button
-              type="submit"
-              disabled={lookingUp}
-              className="px-4 py-2.5 rounded-lg bg-[#7EB2FF]/18 hover:bg-[#7EB2FF]/28 border border-[#7EB2FF]/40 text-[#E5F0FF] font-mono text-xs uppercase tracking-[0.08em] flex items-center gap-1.5 shrink-0 transition"
-            >
-              {lookingUp ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Compass className="w-3.5 h-3.5" />}
-              Discover
-            </button>
-          </form>
-
-          {lookupErr && (
-            <div className="p-2.5 rounded bg-[#D9664C]/12 border border-[#D9664C]/35 text-xs text-[#F4B4A4]">
-              {lookupErr}
-            </div>
-          )}
-
-          {discoveredCard && (
-            <div className="p-4 rounded-lg bg-[#07070F] border border-[#E8B968]/25 space-y-3 text-xs font-mono">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#FFF6E3] font-semibold text-sm">
-                  {discoveredCard.ensName}
-                </span>
-                <span
-                  className={`text-[10px] uppercase px-2 py-0.5 rounded-sm border ${
-                    !discoveredCard.quantumAttestation.ecdsaPubKeyExposed
-                      ? "bg-[#7EB2FF]/15 text-[#B8D5FF] border-[#7EB2FF]/35"
-                      : "bg-[#D9664C]/15 text-[#EB8A72] border-[#D9664C]/35"
-                  }`}
-                >
-                  {discoveredCard.quantumAttestation.status}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-[11px]">
-                <div className="p-2 rounded bg-[#0C0C18] border border-[#E8B968]/12">
-                  <div className="text-[#7E786E] text-[9px]">VEILED VAULT</div>
-                  <div className="text-[#E5F0FF] mt-0.5">
-                    {discoveredCard.barycenter.currentVeiledVault.slice(0, 8)}…
-                    {discoveredCard.barycenter.currentVeiledVault.slice(-6)}
-                  </div>
-                </div>
-                <div className="p-2 rounded bg-[#0C0C18] border border-[#E8B968]/12">
-                  <div className="text-[#7E786E] text-[9px]">ATTESTATION</div>
-                  <div className="text-[#B8D5FF] mt-0.5">
-                    nonce {discoveredCard.quantumAttestation.onChainNonce} · idx #
-                    {discoveredCard.barycenter.vaultIndex}
-                  </div>
+        {/* SUB-TAB 3: A2A & MCP PASSPORT */}
+        {subTab === "passport" && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-4 rounded-xl bg-[#121829] border border-white/10 space-y-1.5">
+                <div className="text-xs font-semibold text-[#FAE0A8]">Your A2A Agent Card</div>
+                <div className="flex items-center justify-between gap-2">
+                  <a
+                    href={myCardUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-mono text-white hover:text-[#F2C166] truncate"
+                  >
+                    /api/agent/{ensLabel || "demoagent"}/card
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(myCardUrl);
+                      setCopiedEndpoint("card");
+                      setTimeout(() => setCopiedEndpoint(null), 1500);
+                    }}
+                    className="p-1.5 text-[#94A3B8] hover:text-white"
+                  >
+                    {copiedEndpoint === "card" ? (
+                      <Check className="w-4 h-4 text-[#F2C166]" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </button>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] text-[#9A9387]">
-                  ETH: {Number(discoveredCard.portfolioSnapshot.ethBalance).toFixed(4)} · LP NFTs:{" "}
-                  {discoveredCard.portfolioSnapshot.uniswapV3Positions.length}
-                </span>
+              <div className="p-4 rounded-xl bg-[#121829] border border-white/10 space-y-1.5">
+                <div className="text-xs font-semibold text-[#C5DFFF]">MCP Tool Server</div>
+                <div className="flex items-center justify-between gap-2">
+                  <a
+                    href={mcpUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-mono text-white hover:text-[#7BB6FF] truncate"
+                  >
+                    /api/mcp (4 Sepolia tools)
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(mcpUrl);
+                      setCopiedEndpoint("mcp");
+                      setTimeout(() => setCopiedEndpoint(null), 1500);
+                    }}
+                    className="p-1.5 text-[#94A3B8] hover:text-white"
+                  >
+                    {copiedEndpoint === "mcp" ? (
+                      <Check className="w-4 h-4 text-[#7BB6FF]" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Test A2A ENSv2 Agent Lookup & Pay */}
+            <div className="space-y-3">
+              <div className="text-sm font-semibold text-white">
+                Discover &amp; Pay Any Zetta Agent via ENSv2
+              </div>
+              <form onSubmit={handleDiscoverAgent} className="flex gap-2">
+                <div className="relative flex-1 flex items-center">
+                  <input
+                    type="text"
+                    value={lookupInput}
+                    onChange={(e) => setLookupInput(e.target.value)}
+                    placeholder="demoagent"
+                    className="w-full rounded-xl bg-[#090C14] border border-white/15 focus:border-[#7BB6FF] outline-none pl-4 pr-28 py-3 text-sm font-mono text-white"
+                  />
+                  <span className="absolute right-4 text-xs font-mono font-semibold text-[#7BB6FF]">
+                    .zetta.eth
+                  </span>
+                </div>
                 <button
-                  type="button"
-                  disabled={a2aPaying}
-                  onClick={handleA2APayDiscovered}
-                  className="px-3 py-1.5 rounded bg-gradient-to-r from-[#E8B968] to-[#D9A24B] text-[#090912] font-semibold text-[11px] flex items-center gap-1.5 transition hover:brightness-105 disabled:opacity-40"
+                  type="submit"
+                  disabled={lookingUp}
+                  className="px-5 py-3 rounded-xl bg-[#7BB6FF] hover:bg-[#9CC9FF] text-[#080B12] font-bold text-sm flex items-center gap-2 shrink-0 transition"
                 >
-                  {a2aPaying ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
-                  {a2aPaying ? "Paying…" : "A2A Pay 0.002 ETH"}
+                  {lookingUp ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Compass className="w-4 h-4" />
+                  )}
+                  Discover
                 </button>
-              </div>
+              </form>
             </div>
-          )}
-        </div>
-      )}
-    </section>
+
+            {lookupErr && (
+              <div className="p-3.5 rounded-xl bg-rose-500/12 border border-rose-500/35 text-sm text-rose-200">
+                {lookupErr}
+              </div>
+            )}
+
+            {discoveredCard && (
+              <div className="p-5 rounded-xl bg-[#121829] border border-white/12 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-base font-bold font-mono text-white">
+                    {discoveredCard.ensName}
+                  </span>
+                  <span
+                    className={`text-xs font-semibold px-3 py-1 rounded-full ${
+                      !discoveredCard.quantumAttestation.ecdsaPubKeyExposed
+                        ? "bg-[#7BB6FF]/15 text-[#C5DFFF]"
+                        : "bg-rose-500/15 text-rose-300"
+                    }`}
+                  >
+                    {discoveredCard.quantumAttestation.status}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-lg bg-[#0A0E18] border border-white/8">
+                    <div className="text-[#94A3B8] mb-0.5">Current Hidden Vault</div>
+                    <div className="font-mono text-white font-medium">
+                      {discoveredCard.barycenter.currentVeiledVault.slice(0, 10)}…
+                      {discoveredCard.barycenter.currentVeiledVault.slice(-8)}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-lg bg-[#0A0E18] border border-white/8">
+                    <div className="text-[#94A3B8] mb-0.5">On-Chain Attestation</div>
+                    <div className="font-mono text-[#7BB6FF] font-medium">
+                      Nonce {discoveredCard.quantumAttestation.onChainNonce} · Vault #
+                      {discoveredCard.barycenter.vaultIndex}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <span className="text-xs font-mono text-[#CBD5E1]">
+                    ETH: {Number(discoveredCard.portfolioSnapshot.ethBalance).toFixed(4)} · LP NFTs:{" "}
+                    {discoveredCard.portfolioSnapshot.uniswapV3Positions.length}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={a2aPaying}
+                    onClick={handleA2APayDiscovered}
+                    className="px-4 py-2.5 rounded-xl bg-[#F2C166] hover:bg-[#F7CF82] text-[#080B12] font-bold text-xs flex items-center gap-2 transition disabled:opacity-40"
+                  >
+                    {a2aPaying ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Send className="w-4 h-4" />
+                    )}
+                    {a2aPaying ? "Paying…" : "A2A Pay 0.002 ETH"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
