@@ -171,16 +171,16 @@ export function SwapModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md zetta-card rounded-2xl p-6">
-        <div className="flex items-center justify-between mb-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141619]/65 backdrop-blur-sm p-4">
+      <div className="w-full max-w-md zetta-card rounded-lg border-[#141619] p-6">
+        <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#D9D0BE]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#F2C166]/15 flex items-center justify-center">
-              <Repeat className="w-5 h-5 text-[#F2C166]" />
+            <div className="w-10 h-10 rounded bg-[#F6EDD9] border border-[#B7852B]/40 flex items-center justify-center">
+              <Repeat className="w-5 h-5 text-[#9A6B19]" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">Uniswap Swap</h3>
-              <p className="text-xs text-[#94A3B8]">
+              <h3 className="font-display text-xl font-bold text-[#141619]">Uniswap Swap</h3>
+              <p className="text-xs text-[#5A564E]">
                 {quote?.source === "uniswap-trading-api"
                   ? "Routed via Uniswap Trading API"
                   : "Uniswap API / Sepolia QuoterV2"}
@@ -190,21 +190,21 @@ export function SwapModal({
           <button
             onClick={onClose}
             disabled={submitting}
-            className="p-2 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/5 transition"
+            className="p-2 rounded text-[#5A564E] hover:text-[#141619] hover:bg-[#EBE4D6] transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleSwap} className="space-y-3">
-          <div className="p-4 rounded-xl bg-[#090C14] border border-white/12">
-            <div className="flex items-center justify-between text-xs text-[#94A3B8] mb-2">
-              <span className="font-medium">You pay</span>
+          <div className="p-4 rounded-md bg-[#F4EFE6] border border-[#C5BCAB]">
+            <div className="flex items-center justify-between text-xs text-[#5A564E] mb-2">
+              <span className="font-semibold">You pay</span>
               {tokenInCoin && (
                 <button
                   type="button"
                   onClick={() => setAmountInStr(tokenInCoin.formatted)}
-                  className="font-mono text-[#FAE0A8] hover:text-white"
+                  className="font-mono font-semibold text-[#9A6B19] hover:underline"
                 >
                   Balance: {Number(tokenInCoin.formatted).toFixed(5)}
                 </button>
@@ -217,15 +217,15 @@ export function SwapModal({
                 value={amountInStr}
                 onChange={(e) => setAmountInStr(e.target.value)}
                 placeholder="0.0"
-                className="w-full bg-transparent text-2xl font-mono font-semibold text-white outline-none placeholder:text-[#475569]"
+                className="w-full bg-transparent text-2xl font-mono font-bold text-[#141619] outline-none placeholder:text-[#8A8377]"
               />
               <select
                 value={inAddr}
                 onChange={(e) => setInAddr(e.target.value)}
-                className="shrink-0 rounded-lg bg-[#162038] border border-white/12 px-3 py-2 text-sm font-semibold text-white outline-none"
+                className="shrink-0 rounded bg-[#FFFCF6] border border-[#141619]/30 px-3 py-2 text-sm font-bold text-[#141619] outline-none"
               >
                 {coins.map((c) => (
-                  <option key={c.token.address} value={c.token.address} className="bg-[#0E1320]">
+                  <option key={c.token.address} value={c.token.address} className="bg-[#FFFCF6]">
                     {c.token.symbol}
                   </option>
                 ))}
@@ -237,40 +237,40 @@ export function SwapModal({
             <button
               type="button"
               onClick={handleFlip}
-              className="p-2 rounded-xl bg-[#162038] border border-white/15 text-white hover:border-[#F2C166] transition"
+              className="p-2 rounded bg-[#FFFCF6] border border-[#141619]/35 text-[#141619] hover:bg-[#141619] hover:text-[#F4EFE6] transition"
             >
               <ArrowDownUp className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#090C14] border border-white/12">
-            <div className="flex items-center justify-between text-xs text-[#94A3B8] mb-2">
-              <span className="font-medium">You receive (in Vault #{currentVaultIndex + 1})</span>
+          <div className="p-4 rounded-md bg-[#F4EFE6] border border-[#C5BCAB]">
+            <div className="flex items-center justify-between text-xs text-[#5A564E] mb-2">
+              <span className="font-semibold">You receive (in Vault #{currentVaultIndex + 1})</span>
               {quote && quote.fee > 0 && (
-                <span className="font-mono text-[#7BB6FF]">
+                <span className="font-mono font-semibold text-[#1D4E89]">
                   Pool {(quote.fee / 10000).toFixed(2)}%
                 </span>
               )}
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-full text-2xl font-mono font-semibold text-white truncate">
+              <div className="w-full text-2xl font-mono font-bold text-[#141619] truncate">
                 {quoting ? (
-                  <span className="text-sm text-[#94A3B8] flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#F2C166]" /> Quoting…
+                  <span className="text-sm text-[#5A564E] flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#9A6B19]" /> Quoting…
                   </span>
                 ) : quote && tokenOutCoin ? (
                   Number(formatUnits(quote.amountOut, tokenOutCoin.token.decimals)).toPrecision(5)
                 ) : (
-                  <span className="text-[#475569]">0.0</span>
+                  <span className="text-[#8A8377]">0.0</span>
                 )}
               </div>
               <select
                 value={outAddr}
                 onChange={(e) => setOutAddr(e.target.value)}
-                className="shrink-0 rounded-lg bg-[#162038] border border-white/12 px-3 py-2 text-sm font-semibold text-white outline-none"
+                className="shrink-0 rounded bg-[#FFFCF6] border border-[#141619]/30 px-3 py-2 text-sm font-bold text-[#141619] outline-none"
               >
                 {coins.map((c) => (
-                  <option key={c.token.address} value={c.token.address} className="bg-[#0E1320]">
+                  <option key={c.token.address} value={c.token.address} className="bg-[#FFFCF6]">
                     {c.token.symbol}
                   </option>
                 ))}
@@ -278,24 +278,24 @@ export function SwapModal({
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#7BB6FF]/10 border border-[#7BB6FF]/25 text-xs text-[#CBD5E1] leading-relaxed">
-            <div className="flex items-center gap-1.5 text-white font-semibold mb-1">
-              <ShieldCheck className="w-4 h-4 text-[#7BB6FF]" />
+          <div className="p-3.5 rounded-md bg-[#E8F0FA] border border-[#1D4E89]/30 text-xs text-[#2E3238] leading-relaxed">
+            <div className="flex items-center gap-1.5 text-[#1D4E89] font-bold mb-1">
+              <ShieldCheck className="w-4 h-4 text-[#1D4E89]" />
               Atomic Swap + Sweep + ENS Rotate (1 Tx)
             </div>
             Swapped {tokenOutCoin?.token.symbol} lands directly in hidden Vault #
             {currentVaultIndex + 1} while all remaining coins, LP NFTs &amp;{" "}
-            <span className="font-mono text-[#FAE0A8]">{fullEnsName}</span> rotate automatically.
+            <span className="font-mono font-semibold text-[#141619]">{fullEnsName}</span> rotate automatically.
           </div>
 
           {!quoting && amountInStr && Number(amountInStr) > 0 && !quote && (
-            <div className="text-xs text-amber-300 px-1">
+            <div className="text-xs font-medium text-[#9A6B19] px-1">
               No direct liquid Sepolia V3 pool for this pair — try swapping via ETH / WETH.
             </div>
           )}
 
           {error && (
-            <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/35 text-rose-200 text-xs flex items-start gap-2">
+            <div className="p-3 rounded-md bg-[#F9ECEC] border border-[#8F1D1D]/45 text-[#8F1D1D] text-xs font-medium flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -304,11 +304,11 @@ export function SwapModal({
           <button
             type="submit"
             disabled={submitting || quoting || !quote}
-            className="w-full py-3.5 rounded-xl bg-[#F2C166] hover:bg-[#F7CF82] disabled:opacity-40 text-[#080B12] font-bold text-sm transition flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-md bg-[#141619] hover:bg-[#2E3238] disabled:opacity-40 text-[#F4EFE6] font-bold text-sm transition flex items-center justify-center gap-2"
           >
             {submitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin text-[#E5C17B]" />
                 <span>Swapping &amp; Rotating Shield…</span>
               </>
             ) : (

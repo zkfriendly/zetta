@@ -45,7 +45,7 @@ export default function HomePage() {
   };
 
   if (!hydrated) {
-    return <div className="min-h-screen bg-void-950" />;
+    return <div className="min-h-screen bg-[#F4EFE6]" />;
   }
 
   if (!session) {

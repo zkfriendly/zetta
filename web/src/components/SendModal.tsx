@@ -125,22 +125,22 @@ export function SendModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md zetta-card rounded-2xl p-6">
-        <div className="flex items-center justify-between mb-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141619]/65 backdrop-blur-sm p-4">
+      <div className="w-full max-w-md zetta-card rounded-lg border-[#141619] p-6">
+        <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#D9D0BE]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#F2C166]/15 flex items-center justify-center">
-              <ArrowUpRight className="w-5 h-5 text-[#F2C166]" />
+            <div className="w-10 h-10 rounded bg-[#141619] flex items-center justify-center">
+              <ArrowUpRight className="w-5 h-5 text-[#E5C17B]" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">Send Asset</h3>
-              <p className="text-xs text-[#94A3B8]">Auto-rotates to Vault #{currentVaultIndex + 1}</p>
+              <h3 className="font-display text-xl font-bold text-[#141619]">Send Asset</h3>
+              <p className="text-xs text-[#5A564E]">Auto-rotates to Vault #{currentVaultIndex + 1}</p>
             </div>
           </div>
           <button
             onClick={onClose}
             disabled={submitting}
-            className="p-2 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/5 transition"
+            className="p-2 rounded text-[#5A564E] hover:text-[#141619] hover:bg-[#EBE4D6] transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -148,17 +148,17 @@ export function SendModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-semibold text-white mb-1.5">Asset</label>
+            <label className="block text-sm font-bold text-[#141619] mb-1.5">Asset</label>
             <select
               value={selectedAddr}
               onChange={(e) => {
                 setSelectedAddr(e.target.value);
                 setAmountInput("");
               }}
-              className="w-full rounded-xl bg-[#090C14] border border-white/15 px-4 py-3 text-sm text-white outline-none focus:border-[#F2C166]"
+              className="w-full rounded-md bg-[#F4EFE6] border border-[#C5BCAB] px-4 py-3 text-sm font-medium text-[#141619] outline-none focus:border-[#141619]"
             >
               {coins.map((c) => (
-                <option key={c.token.address} value={c.token.address} className="bg-[#0E1320]">
+                <option key={c.token.address} value={c.token.address} className="bg-[#FFFCF6]">
                   {c.token.symbol} — Balance: {Number(c.formatted).toFixed(5)}
                 </option>
               ))}
@@ -167,11 +167,11 @@ export function SendModal({
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-sm font-semibold text-white">Recipient (Address or ENS)</label>
+              <label className="text-sm font-bold text-[#141619]">Recipient (Address or ENS)</label>
               <button
                 type="button"
                 onClick={() => setRecipientInput("zetta.eth")}
-                className="text-xs font-mono font-medium text-[#FAE0A8] hover:text-white px-2.5 py-1 rounded-md bg-[#F2C166]/12 border border-[#F2C166]/25 transition"
+                className="text-xs font-mono font-semibold text-[#9A6B19] hover:bg-[#141619] hover:text-[#F4EFE6] px-2.5 py-1 rounded bg-[#F6EDD9] border border-[#B7852B]/40 transition"
               >
                 Use zetta.eth
               </button>
@@ -182,34 +182,34 @@ export function SendModal({
               onChange={(e) => setRecipientInput(e.target.value)}
               placeholder="alcor.zetta.eth or 0x…"
               spellCheck={false}
-              className="w-full rounded-xl bg-[#090C14] border border-white/15 focus:border-[#F2C166] outline-none px-4 py-3 text-sm font-mono text-white placeholder:text-[#64748B]"
+              className="w-full rounded-md bg-[#F4EFE6] border border-[#C5BCAB] focus:border-[#141619] focus:bg-[#FFFCF6] outline-none px-4 py-3 text-sm font-mono text-[#141619] placeholder:text-[#8A8377]"
             />
             <div className="mt-1.5 min-h-[20px] text-xs">
               {resolvingEns && (
-                <span className="text-[#94A3B8] flex items-center gap-1.5">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F2C166]" /> Resolving via ENSv2…
+                <span className="text-[#5A564E] flex items-center gap-1.5">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#9A6B19]" /> Resolving via ENSv2…
                 </span>
               )}
               {!resolvingEns && recipientInput.includes(".") && resolvedRecipient && (
-                <span className="text-[#7BB6FF] font-mono flex items-center gap-1.5">
+                <span className="text-[#1D4E89] font-mono font-semibold flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   Resolved → {resolvedRecipient.slice(0, 8)}…{resolvedRecipient.slice(-6)}
                 </span>
               )}
               {!resolvingEns && recipientInput.includes(".") && !resolvedRecipient && (
-                <span className="text-rose-400">ENS name not found on Sepolia.</span>
+                <span className="text-[#8F1D1D] font-medium">ENS name not found on Sepolia.</span>
               )}
             </div>
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-sm font-semibold text-white">Amount</label>
+              <label className="text-sm font-bold text-[#141619]">Amount</label>
               {selectedCoin && (
                 <button
                   type="button"
                   onClick={() => setAmountInput(selectedCoin.formatted)}
-                  className="text-xs font-mono text-[#FAE0A8] hover:text-white"
+                  className="text-xs font-mono font-semibold text-[#9A6B19] hover:underline"
                 >
                   Max: {Number(selectedCoin.formatted).toFixed(5)} {selectedCoin.token.symbol}
                 </button>
@@ -221,22 +221,22 @@ export function SendModal({
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}
               placeholder="0.002"
-              className="w-full rounded-xl bg-[#090C14] border border-white/15 focus:border-[#F2C166] outline-none px-4 py-3 text-base font-mono text-white placeholder:text-[#64748B]"
+              className="w-full rounded-md bg-[#F4EFE6] border border-[#C5BCAB] focus:border-[#141619] focus:bg-[#FFFCF6] outline-none px-4 py-3 text-base font-mono font-semibold text-[#141619] placeholder:text-[#8A8377]"
             />
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#7BB6FF]/10 border border-[#7BB6FF]/25 text-xs text-[#CBD5E1] leading-relaxed">
-            <div className="flex items-center gap-1.5 text-white font-semibold mb-1">
-              <ShieldCheck className="w-4 h-4 text-[#7BB6FF]" />
+          <div className="p-3.5 rounded-md bg-[#E8F0FA] border border-[#1D4E89]/30 text-xs text-[#2E3238] leading-relaxed">
+            <div className="flex items-center gap-1.5 text-[#1D4E89] font-bold mb-1">
+              <ShieldCheck className="w-4 h-4 text-[#1D4E89]" />
               Automatic 1-Tx Quantum Rotation
             </div>
             Transfers all leftover coins, Uniswap LP NFTs &amp;{" "}
-            <span className="font-mono text-[#FAE0A8]">{fullEnsName || "ENS"}</span> to hidden Vault
+            <span className="font-mono font-semibold text-[#141619]">{fullEnsName || "ENS"}</span> to hidden Vault
             #{currentVaultIndex + 1} ({nextVaultAddress.slice(0, 6)}…{nextVaultAddress.slice(-4)}).
           </div>
 
           {error && (
-            <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/35 text-rose-200 text-xs flex items-start gap-2">
+            <div className="p-3 rounded-md bg-[#F9ECEC] border border-[#8F1D1D]/45 text-[#8F1D1D] text-xs font-medium flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -245,11 +245,11 @@ export function SendModal({
           <button
             type="submit"
             disabled={submitting || !resolvedRecipient || !amountInput}
-            className="w-full py-3.5 rounded-xl bg-[#F2C166] hover:bg-[#F7CF82] disabled:opacity-40 text-[#080B12] font-bold text-sm transition flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-md bg-[#141619] hover:bg-[#2E3238] disabled:opacity-40 text-[#F4EFE6] font-bold text-sm transition flex items-center justify-center gap-2"
           >
             {submitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin text-[#E5C17B]" />
                 <span>Sending &amp; Rotating Shield…</span>
               </>
             ) : (

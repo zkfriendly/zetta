@@ -92,22 +92,22 @@ export function MintPositionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md zetta-card rounded-2xl p-6">
-        <div className="flex items-center justify-between mb-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141619]/65 backdrop-blur-sm p-4">
+      <div className="w-full max-w-md zetta-card rounded-lg border-[#141619] p-6">
+        <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#D9D0BE]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#7BB6FF]/15 flex items-center justify-center">
-              <Droplets className="w-5 h-5 text-[#7BB6FF]" />
+            <div className="w-10 h-10 rounded bg-[#E8F0FA] border border-[#1D4E89]/30 flex items-center justify-center">
+              <Droplets className="w-5 h-5 text-[#1D4E89]" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">Add Uniswap V3 Liquidity</h3>
-              <p className="text-xs text-[#94A3B8]">1-Click ETH Zap → LP NFT → Hidden Vault</p>
+              <h3 className="font-display text-xl font-bold text-[#141619]">Add Uniswap V3 Liquidity</h3>
+              <p className="text-xs text-[#5A564E]">1-Click ETH Zap → LP NFT → Hidden Vault</p>
             </div>
           </div>
           <button
             onClick={onClose}
             disabled={submitting}
-            className="p-2 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/5 transition"
+            className="p-2 rounded text-[#5A564E] hover:text-[#141619] hover:bg-[#EBE4D6] transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -115,21 +115,25 @@ export function MintPositionModal({
 
         <form onSubmit={handleMint} className="space-y-4">
           <div>
-            <label className="block text-sm font-semibold text-white mb-2">Select Pool</label>
+            <label className="block text-sm font-bold text-[#141619] mb-2">Select Pool</label>
             <div className="grid grid-cols-2 gap-2.5">
               {LP_POOLS.map((pool) => (
                 <button
                   key={pool.symbol}
                   type="button"
                   onClick={() => setSelectedSymbol(pool.symbol)}
-                  className={`p-3.5 rounded-xl border text-left transition ${
+                  className={`p-3.5 rounded-md border text-left transition ${
                     selectedSymbol === pool.symbol
-                      ? "bg-[#182442] border-[#7BB6FF] text-white"
-                      : "bg-[#090C14] border-white/10 text-[#A3B0C6] hover:text-white"
+                      ? "bg-[#141619] border-[#141619] text-[#F4EFE6]"
+                      : "bg-[#F4EFE6] border-[#C5BCAB] text-[#2E3238] hover:border-[#141619]"
                   }`}
                 >
                   <div className="text-sm font-bold">{pool.label}</div>
-                  <div className="text-xs font-mono text-[#FAE0A8] mt-0.5">
+                  <div
+                    className={`text-xs font-mono mt-0.5 ${
+                      selectedSymbol === pool.symbol ? "text-[#E5C17B]" : "text-[#9A6B19]"
+                    }`}
+                  >
                     {pool.feeLabel} fee tier
                   </div>
                 </button>
@@ -138,7 +142,7 @@ export function MintPositionModal({
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-white mb-1.5">
+            <label className="block text-sm font-bold text-[#141619] mb-1.5">
               Total ETH to Zap (auto-split 50/50)
             </label>
             <input
@@ -147,22 +151,22 @@ export function MintPositionModal({
               value={ethAmountStr}
               onChange={(e) => setEthAmountStr(e.target.value)}
               placeholder="0.01"
-              className="w-full rounded-xl bg-[#090C14] border border-white/15 focus:border-[#7BB6FF] outline-none px-4 py-3 text-base font-mono text-white"
+              className="w-full rounded-md bg-[#F4EFE6] border border-[#C5BCAB] focus:border-[#141619] focus:bg-[#FFFCF6] outline-none px-4 py-3 text-base font-mono font-semibold text-[#141619]"
             />
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#7BB6FF]/10 border border-[#7BB6FF]/25 text-xs text-[#CBD5E1] leading-relaxed">
-            <div className="flex items-center gap-1.5 text-white font-semibold mb-1">
-              <ShieldCheck className="w-4 h-4 text-[#7BB6FF]" />
+          <div className="p-3.5 rounded-md bg-[#E8F0FA] border border-[#1D4E89]/30 text-xs text-[#2E3238] leading-relaxed">
+            <div className="flex items-center gap-1.5 text-[#1D4E89] font-bold mb-1">
+              <ShieldCheck className="w-4 h-4 text-[#1D4E89]" />
               5-Step DeFi Zap + Full Vault Rotation (1 Tx)
             </div>
             Swaps half to {selectedPool.symbol}, wraps half to WETH, mints an in-range Uniswap V3
             LP NFT directly into hidden Vault #{currentVaultIndex + 1}, sweeps leftover dust, and
-            updates <span className="font-mono text-[#FAE0A8]">{fullEnsName || "ENS"}</span>.
+            updates <span className="font-mono font-semibold text-[#141619]">{fullEnsName || "ENS"}</span>.
           </div>
 
           {error && (
-            <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/35 text-rose-200 text-xs flex items-start gap-2">
+            <div className="p-3 rounded-md bg-[#F9ECEC] border border-[#8F1D1D]/45 text-[#8F1D1D] text-xs font-medium flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -171,16 +175,16 @@ export function MintPositionModal({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3.5 rounded-xl bg-[#7BB6FF] hover:bg-[#9CC9FF] disabled:opacity-40 text-[#080B12] font-bold text-sm transition flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-md bg-[#141619] hover:bg-[#2E3238] disabled:opacity-40 text-[#F4EFE6] font-bold text-sm transition flex items-center justify-center gap-2"
           >
             {submitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin text-[#E5C17B]" />
                 <span>Zapping &amp; Minting LP NFT…</span>
               </>
             ) : (
               <>
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-4 h-4 text-[#E5C17B]" />
                 <span>Mint Uniswap V3 Position &amp; Rotate</span>
               </>
             )}

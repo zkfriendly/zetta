@@ -65,19 +65,24 @@ export function QuantumXRayPanel({
       />
 
       {/* Live Cryptographic Proof Card */}
-      <div className="zetta-card rounded-2xl p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="zetta-card rounded-lg p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-[#D9D0BE]">
           <div>
-            <h2 className="text-lg font-bold text-white">Live On-Chain Quantum Proof</h2>
-            <p className="text-sm text-[#A3B0C6]">
+            <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#8F1D1D]">
+              Cryptographic Ledger
+            </div>
+            <h2 className="font-display text-xl font-extrabold text-[#141619]">
+              Live On-Chain Quantum Proof
+            </h2>
+            <p className="text-xs text-[#5A564E] mt-0.5">
               Verified directly from Sepolia RPC and the official ENSv2 UniversalResolver.
             </p>
           </div>
           <span
-            className={`text-xs font-semibold px-3 py-1 rounded-full ${
+            className={`text-xs font-bold px-3 py-1 rounded ${
               activeProof.isQuantumSafe
-                ? "bg-[#7BB6FF]/15 text-[#C5DFFF] border border-[#7BB6FF]/35"
-                : "bg-rose-500/15 text-rose-300 border border-rose-500/35"
+                ? "bg-[#E8F0FA] text-[#1D4E89] border border-[#1D4E89]/35"
+                : "bg-[#F9ECEC] text-[#8F1D1D] border border-[#8F1D1D]/35"
             }`}
           >
             {activeProof.isQuantumSafe ? "Quantum Shield Active" : "Key Exposed — Rotate"}
@@ -86,14 +91,14 @@ export function QuantumXRayPanel({
 
         {/* ENSv2 Pointer */}
         {fullEnsName && (
-          <div className="p-4 rounded-xl bg-[#F2C166]/10 border border-[#F2C166]/25 flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 rounded-md bg-[#F6EDD9] border border-[#B7852B]/45 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Compass className="w-5 h-5 text-[#F2C166]" />
+              <Compass className="w-5 h-5 text-[#9A6B19]" />
               <div>
-                <div className="text-xs text-[#FAE0A8] font-medium">
+                <div className="text-xs text-[#9A6B19] font-semibold">
                   Permanent ENSv2 Pointer {ensVaultIndexText ? `(pq.vaultIndex = "${ensVaultIndexText}")` : ""}
                 </div>
-                <div className="text-sm font-mono font-semibold text-white mt-0.5">
+                <div className="text-sm font-mono font-bold text-[#141619] mt-0.5">
                   {fullEnsName}
                 </div>
               </div>
@@ -103,40 +108,40 @@ export function QuantumXRayPanel({
                 href={`${ETHERSCAN_SEPOLIA}/address/${ensResolvedAddress}`}
                 target="_blank"
                 rel="noreferrer"
-                className="text-sm font-mono text-[#C5DFFF] hover:text-white flex items-center gap-1.5"
+                className="text-sm font-mono font-semibold text-[#1D4E89] hover:underline flex items-center gap-1.5"
               >
                 → {shortAddr(ensResolvedAddress)}
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             ) : (
-              <span className="text-sm text-[#94A3B8]">Syncing…</span>
+              <span className="text-sm text-[#5A564E]">Syncing…</span>
             )}
           </div>
         )}
 
         {/* Active Vault Metrics */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="p-4 rounded-xl bg-[#121829] border border-white/8">
-            <div className="text-xs text-[#94A3B8] mb-1">Active Vault #{activeProof.index}</div>
+          <div className="p-3.5 rounded-md bg-[#F4EFE6] border border-[#D9D0BE]">
+            <div className="text-xs text-[#5A564E] mb-1">Active Vault #{activeProof.index}</div>
             <a
               href={`${ETHERSCAN_SEPOLIA}/address/${activeProof.address}`}
               target="_blank"
               rel="noreferrer"
-              className="text-sm font-mono font-semibold text-white hover:text-[#F2C166] flex items-center gap-1.5"
+              className="text-sm font-mono font-bold text-[#141619] hover:text-[#8F1D1D] flex items-center gap-1.5"
             >
               {shortAddr(activeProof.address)}
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           </div>
-          <div className="p-4 rounded-xl bg-[#121829] border border-white/8">
-            <div className="text-xs text-[#94A3B8] mb-1">HD Derivation Path</div>
-            <div className="text-sm font-mono font-semibold text-white">{activeProof.path}</div>
+          <div className="p-3.5 rounded-md bg-[#F4EFE6] border border-[#D9D0BE]">
+            <div className="text-xs text-[#5A564E] mb-1">HD Derivation Path</div>
+            <div className="text-sm font-mono font-bold text-[#141619]">{activeProof.path}</div>
           </div>
-          <div className="p-4 rounded-xl bg-[#121829] border border-white/8">
-            <div className="text-xs text-[#94A3B8] mb-1">On-Chain Transaction Nonce</div>
+          <div className="p-3.5 rounded-md bg-[#F4EFE6] border border-[#D9D0BE]">
+            <div className="text-xs text-[#5A564E] mb-1">On-Chain Transaction Nonce</div>
             <div
-              className={`text-sm font-mono font-semibold flex items-center gap-1.5 ${
-                activeProof.nonce === 0 ? "text-[#7BB6FF]" : "text-rose-400"
+              className={`text-sm font-mono font-bold flex items-center gap-1.5 ${
+                activeProof.nonce === 0 ? "text-[#1D4E89]" : "text-[#8F1D1D]"
               }`}
             >
               {activeProof.nonce === 0 ? (
@@ -147,11 +152,11 @@ export function QuantumXRayPanel({
               {activeProof.nonce} {activeProof.nonce === 0 ? "(Never Transacted)" : "(Exposed)"}
             </div>
           </div>
-          <div className="p-4 rounded-xl bg-[#121829] border border-white/8">
-            <div className="text-xs text-[#94A3B8] mb-1">ECDSA Public Key Status</div>
+          <div className="p-3.5 rounded-md bg-[#F4EFE6] border border-[#D9D0BE]">
+            <div className="text-xs text-[#5A564E] mb-1">ECDSA Public Key Status</div>
             <div
-              className={`text-sm font-semibold flex items-center gap-1.5 ${
-                activeProof.isQuantumSafe ? "text-[#7BB6FF]" : "text-rose-400"
+              className={`text-sm font-bold flex items-center gap-1.5 ${
+                activeProof.isQuantumSafe ? "text-[#1D4E89]" : "text-[#8F1D1D]"
               }`}
             >
               <Lock className="w-4 h-4" />
@@ -162,21 +167,21 @@ export function QuantumXRayPanel({
       </div>
 
       {/* Burned Vault History */}
-      <div className="zetta-card rounded-2xl p-6 space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="zetta-card rounded-lg p-6 space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-[#D9D0BE]">
           <div className="flex items-center gap-2.5">
-            <Flame className="w-5 h-5 text-rose-400" />
-            <h3 className="text-lg font-bold text-white">
+            <Flame className="w-5 h-5 text-[#8F1D1D]" />
+            <h3 className="font-display text-lg font-extrabold text-[#141619]">
               Burned Vault History ({burnedVaults.length})
             </h3>
           </div>
-          <span className="text-xs font-mono text-[#94A3B8]">0 wei residual check</span>
+          <span className="text-xs font-mono font-semibold text-[#5A564E]">0 wei residual check</span>
         </div>
 
         {burnedVaults.length === 0 ? (
-          <div className="p-6 rounded-xl bg-[#0A0E18] border border-dashed border-white/15 text-center space-y-1">
-            <div className="text-sm font-semibold text-white">No burned vaults yet</div>
-            <p className="text-sm text-[#94A3B8]">
+          <div className="p-6 rounded-md bg-[#F4EFE6] border border-dashed border-[#B5AB98] text-center space-y-1">
+            <div className="text-sm font-bold text-[#141619]">No burned vaults yet</div>
+            <p className="text-sm text-[#5A564E]">
               Make your first Send, Uniswap Swap, or Add LP to see Vault #0 burn to 0.000000 ETH
               while Vault #1 takes over seamlessly.
             </p>
@@ -189,18 +194,18 @@ export function QuantumXRayPanel({
               return (
                 <div
                   key={v.index}
-                  className="p-4 rounded-xl bg-[#121829] border border-white/10 space-y-2.5"
+                  className="p-4 rounded-md bg-[#F4EFE6] border border-[#C5BCAB] space-y-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <span className="text-sm font-bold text-white">Vault #{v.index}</span>
-                      <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300">
+                      <span className="text-sm font-bold text-[#141619]">Vault #{v.index}</span>
+                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-[#F9ECEC] border border-[#8F1D1D]/30 text-[#8F1D1D]">
                         Burned · Exposed
                       </span>
                     </div>
                     <span
-                      className={`text-sm font-mono font-semibold ${
-                        v.ethBalance === 0n ? "text-[#7BB6FF]" : "text-amber-300"
+                      className={`text-sm font-mono font-bold ${
+                        v.ethBalance === 0n ? "text-[#1D4E89]" : "text-[#8F1D1D]"
                       }`}
                     >
                       {v.ethBalance === 0n ? "0.000000 ETH" : `${ethBalStr} ETH (Stranded!)`}
@@ -208,18 +213,18 @@ export function QuantumXRayPanel({
                   </div>
 
                   {log && (
-                    <div className="text-sm text-[#CBD5E1] bg-[#0A0E18] px-3.5 py-2.5 rounded-lg border border-white/6">
-                      <div className="font-semibold text-white">{log.actionTitle}</div>
-                      <div className="text-xs text-[#94A3B8] mt-0.5">{log.actionDetail}</div>
+                    <div className="text-sm text-[#2E3238] bg-[#FFFCF6] px-3.5 py-2.5 rounded border border-[#D9D0BE]">
+                      <div className="font-bold text-[#141619]">{log.actionTitle}</div>
+                      <div className="text-xs text-[#5A564E] mt-0.5">{log.actionDetail}</div>
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#94A3B8]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#5A564E]">
                     <a
                       href={`${ETHERSCAN_SEPOLIA}/address/${v.address}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="hover:text-white flex items-center gap-1"
+                      className="hover:text-[#141619] flex items-center gap-1"
                     >
                       {shortAddr(v.address)} (nonce {v.nonce})
                       <ExternalLink className="w-3 h-3" />
@@ -229,7 +234,7 @@ export function QuantumXRayPanel({
                         href={`${ETHERSCAN_SEPOLIA}/tx/${log.txHash}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[#FAE0A8] hover:text-white flex items-center gap-1 font-semibold"
+                        className="text-[#8F1D1D] hover:underline flex items-center gap-1 font-bold"
                       >
                         View 1-Tx Atomic Proof <ExternalLink className="w-3 h-3" />
                       </a>
@@ -242,12 +247,12 @@ export function QuantumXRayPanel({
         )}
 
         {/* Verified Contracts */}
-        <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[#94A3B8]">
+        <div className="pt-4 border-t border-[#D9D0BE] flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[#5A564E]">
           <a
             href={`${ETHERSCAN_SEPOLIA}/address/${ZETTA_CONTRACTS.burnSweeper}#code`}
             target="_blank"
             rel="noreferrer"
-            className="hover:text-[#FAE0A8] flex items-center gap-1.5 transition"
+            className="hover:text-[#141619] hover:underline flex items-center gap-1.5 transition"
           >
             ZettaBurnSweeper (Verified on Etherscan) <ExternalLink className="w-3.5 h-3.5" />
           </a>
@@ -255,7 +260,7 @@ export function QuantumXRayPanel({
             href={`${ETHERSCAN_SEPOLIA}/address/${ZETTA_CONTRACTS.ensResolver}#code`}
             target="_blank"
             rel="noreferrer"
-            className="hover:text-[#7BB6FF] flex items-center gap-1.5 transition"
+            className="hover:text-[#141619] hover:underline flex items-center gap-1.5 transition"
           >
             ZettaENSResolver (Verified on Etherscan) <ExternalLink className="w-3.5 h-3.5" />
           </a>

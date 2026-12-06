@@ -9,25 +9,34 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
+        serif: ['"Playfair Display"', "Georgia", "Cambria", "serif"],
         sans: ['"Plus Jakarta Sans"', "system-ui", "-apple-system", "sans-serif"],
-        mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
+        mono: ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       colors: {
-        void: {
-          950: "#080B12",
-          900: "#0E1320",
-          800: "#151C2E",
-          700: "#1E2740",
+        paper: {
+          50: "#FFFCF6",
+          100: "#F4EFE6",
+          200: "#EBE4D6",
+          300: "#D9D0BE",
         },
-        starlight: {
-          200: "#FAE0A8",
-          300: "#F2C166",
-          400: "#DFA33B",
+        ink: {
+          950: "#141619",
+          800: "#2E3238",
+          600: "#5A564E",
         },
-        companion: {
-          200: "#C5DFFF",
-          300: "#7BB6FF",
-          400: "#4A90F5",
+        crimson: {
+          700: "#8F1D1D",
+          50: "#F9ECEC",
+        },
+        brass: {
+          700: "#9A6B19",
+          500: "#B7852B",
+          100: "#F6EDD9",
+        },
+        cobalt: {
+          700: "#1D4E89",
+          50: "#E8F0FA",
         },
       },
     },

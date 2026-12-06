@@ -4,8 +4,8 @@
 
 @layer base {
   html {
-    background-color: #080b12;
-    color: #f4f7fc;
+    background-color: #f4efe6;
+    color: #141619;
     font-size: 17px;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
@@ -13,38 +13,51 @@
   }
   @media (min-width: 768px) {
     html {
-      font-size: 18.5px;
+      font-size: 18px;
     }
   }
   body {
-    background-color: #080b12;
-    color: #f4f7fc;
+    background-color: #f4efe6;
+    color: #141619;
   }
 }
 
-/* Calm, clean deep-space sky with subtle binary star warmth (gold) and companion glow (blue) */
+/* Warm archival broadsheet newsprint backdrop */
 .binary-sky {
-  background-color: #080b12;
+  background-color: #f4efe6;
   background-image:
-    radial-gradient(ellipse 60% 40% at 15% 0%, rgba(242, 193, 102, 0.08), transparent 65%),
-    radial-gradient(ellipse 60% 40% at 85% 0%, rgba(123, 182, 255, 0.09), transparent 65%);
+    radial-gradient(circle at 18% 8%, rgba(255, 252, 246, 0.72), transparent 55%),
+    radial-gradient(circle at 86% 90%, rgba(212, 198, 174, 0.35), transparent 55%),
+    radial-gradient(rgba(20, 22, 25, 0.028) 1px, transparent 0);
+  background-size: auto, auto, 4px 4px;
 }
 
-/* Spacious, high-contrast card surface */
+/* Crisp archival card stock */
 .zetta-card {
-  background: #0e1320;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 18px 42px -20px rgba(0, 0, 0, 0.65);
+  background: #fffcf6;
+  border: 1px solid #c5bcab;
+  box-shadow: 0 1px 0 rgba(20, 22, 25, 0.06), 0 14px 32px -24px rgba(20, 22, 25, 0.22);
 }
 
 .zetta-card-subtle {
-  background: #121829;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #ebe4d6;
+  border: 1px solid #c5bcab;
+}
+
+/* Editorial double rule for top masthead */
+.masthead-border {
+  border-bottom: 2px solid #141619;
+  box-shadow: 0 3px 0 0 #f4efe6, 0 4px 0 0 #141619;
+}
+
+.font-display {
+  font-family: "Playfair Display", Georgia, serif;
+  font-variant-numeric: lining-nums;
 }
 
 @keyframes petFloat {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-5px); }
+  50% { transform: translateY(-4px); }
 }
 
 @keyframes petOrbit {
@@ -53,27 +66,30 @@
 }
 
 .animate-pet-float {
-  animation: petFloat 3.4s ease-in-out infinite;
+  animation: petFloat 3.6s ease-in-out infinite;
 }
 
 .animate-pet-orbit {
   transform-origin: 32px 32px;
-  animation: petOrbit 9s linear infinite;
+  animation: petOrbit 10s linear infinite;
 }
 
 .animate-pet-orbit-fast {
   transform-origin: 32px 32px;
-  animation: petOrbit 2.2s linear infinite;
+  animation: petOrbit 2.4s linear infinite;
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #ebe4d6;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: #b5ab98;
   border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #5a564e;
 }

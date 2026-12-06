@@ -932,8 +932,8 @@ export function WalletDashboard({
 
   return (
     <div className="min-h-screen pb-28">
-      {/* Clean Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#080B12]/90 backdrop-blur-xl">
+      {/* Classic Broadsheet Masthead Top Bar */}
+      <header className="sticky top-0 z-30 bg-[#F4EFE6]/95 backdrop-blur-md masthead-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           {/* Brand + Permanent ENS */}
           <div className="flex items-center gap-3 min-w-0">
@@ -942,7 +942,9 @@ export function WalletDashboard({
               className="flex items-center gap-2.5 shrink-0"
             >
               <ZettaMark size={32} />
-              <span className="text-xl font-bold tracking-tight text-white">Zetta</span>
+              <span className="font-display text-2xl font-black tracking-tight text-[#141619]">
+                ZETTA
+              </span>
             </button>
 
             {fullEnsName && (
@@ -952,44 +954,50 @@ export function WalletDashboard({
                   setCopiedEns(true);
                   setTimeout(() => setCopiedEns(false), 1600);
                 }}
-                className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#121829] hover:bg-[#19223A] border border-white/12 text-xs font-mono text-white transition truncate"
+                className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded bg-[#FFFCF6] hover:bg-[#EBE4D6] border border-[#141619]/30 text-xs font-mono font-semibold text-[#141619] transition truncate"
                 title="Copy your permanent ENSv2 name"
               >
-                <span className="w-2 h-2 rounded-full bg-[#7BB6FF] shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-[#1D4E89] shrink-0" />
                 <span className="truncate">{fullEnsName}</span>
                 {copiedEns ? (
-                  <Check className="w-3.5 h-3.5 text-[#F2C166] shrink-0" />
+                  <Check className="w-3.5 h-3.5 text-[#1D4E89] shrink-0" />
                 ) : (
-                  <Copy className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
+                  <Copy className="w-3.5 h-3.5 text-[#5A564E] shrink-0" />
                 )}
               </button>
             )}
           </div>
 
           {/* Center 2-Tab Navigation: Wallet (+ Sidebar) | Active Agents */}
-          <nav className="inline-flex p-1 rounded-xl bg-[#0F1524] border border-white/10">
+          <nav className="inline-flex p-1 rounded-md bg-[#EBE4D6] border border-[#C5BCAB]">
             <button
               onClick={() => setMainView("wallet")}
-              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-2 ${
+              className={`px-4 py-1.5 rounded text-sm font-bold transition flex items-center gap-2 ${
                 mainView === "wallet"
-                  ? "bg-[#1C263E] text-white shadow-sm"
-                  : "text-[#94A3B8] hover:text-white"
+                  ? "bg-[#141619] text-[#F4EFE6]"
+                  : "text-[#5A564E] hover:text-[#141619]"
               }`}
             >
-              <Wallet className={`w-4 h-4 ${mainView === "wallet" ? "text-[#F2C166]" : ""}`} />
+              <Wallet className={`w-4 h-4 ${mainView === "wallet" ? "text-[#E5C17B]" : ""}`} />
               <span>Wallet</span>
             </button>
             <button
               onClick={() => setMainView("agents")}
-              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-2 ${
+              className={`px-4 py-1.5 rounded text-sm font-bold transition flex items-center gap-2 ${
                 mainView === "agents"
-                  ? "bg-[#1C263E] text-white shadow-sm"
-                  : "text-[#94A3B8] hover:text-white"
+                  ? "bg-[#141619] text-[#F4EFE6]"
+                  : "text-[#5A564E] hover:text-[#141619]"
               }`}
             >
-              <Activity className={`w-4 h-4 ${mainView === "agents" ? "text-[#7BB6FF]" : ""}`} />
+              <Activity className={`w-4 h-4 ${mainView === "agents" ? "text-[#E5C17B]" : ""}`} />
               <span>Active Agents</span>
-              <span className="px-1.5 py-0.5 rounded-full bg-[#7BB6FF]/20 text-[#C5DFFF] text-xs font-mono leading-none">
+              <span
+                className={`px-1.5 py-0.5 rounded text-xs font-mono leading-none ${
+                  mainView === "agents"
+                    ? "bg-[#E5C17B]/20 text-[#E5C17B]"
+                    : "bg-[#141619]/10 text-[#141619]"
+                }`}
+              >
                 {activeAgentsCount}
               </span>
             </button>
@@ -999,14 +1007,14 @@ export function WalletDashboard({
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setShowSeedModal(true)}
-              className="p-2 rounded-xl bg-[#121829] hover:bg-[#1B243D] border border-white/10 text-[#A3B0C6] hover:text-white transition"
+              className="p-2 rounded bg-[#FFFCF6] hover:bg-[#EBE4D6] border border-[#C5BCAB] text-[#2E3238] hover:text-[#141619] transition"
               title="Backup Seed Phrase"
             >
               <KeyRound className="w-4 h-4" />
             </button>
             <button
               onClick={onSignOut}
-              className="p-2 rounded-xl bg-[#121829] hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/35 text-[#A3B0C6] hover:text-rose-300 transition"
+              className="p-2 rounded bg-[#FFFCF6] hover:bg-[#F9ECEC] border border-[#C5BCAB] hover:border-[#8F1D1D]/50 text-[#2E3238] hover:text-[#8F1D1D] transition"
               title="Lock / Switch Wallet"
             >
               <LogOut className="w-4 h-4" />
@@ -1020,24 +1028,28 @@ export function WalletDashboard({
         {/* Confirmation Toast */}
         {toast && (
           <div
-            className={`p-4 rounded-2xl border flex items-start justify-between gap-4 ${
+            className={`p-4 rounded-lg border flex items-start justify-between gap-4 ${
               toast.type === "success"
-                ? "bg-[#7BB6FF]/12 border-[#7BB6FF]/35 text-white"
-                : "bg-rose-500/12 border-rose-500/35 text-rose-100"
+                ? "bg-[#E8F0FA] border-[#1D4E89]/45 text-[#141619]"
+                : "bg-[#F9ECEC] border-[#8F1D1D]/45 text-[#8F1D1D]"
             }`}
           >
             <div className="space-y-1">
-              <div className="text-sm font-semibold flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#7BB6FF] shrink-0" />
+              <div className="text-sm font-bold flex items-center gap-2">
+                <ShieldCheck
+                  className={`w-4 h-4 shrink-0 ${
+                    toast.type === "success" ? "text-[#1D4E89]" : "text-[#8F1D1D]"
+                  }`}
+                />
                 {toast.title}
               </div>
-              <div className="text-xs text-[#CBD5E1]">{toast.detail}</div>
+              <div className="text-xs text-[#2E3238]">{toast.detail}</div>
               {toast.txHash && (
                 <a
                   href={`${ETHERSCAN_SEPOLIA}/tx/${toast.txHash}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-mono font-medium text-[#FAE0A8] hover:text-white pt-0.5"
+                  className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-[#8F1D1D] hover:underline pt-0.5"
                 >
                   View 1-Tx EIP-7702 Proof on Etherscan <ExternalLink className="w-3.5 h-3.5" />
                 </a>
@@ -1045,7 +1057,7 @@ export function WalletDashboard({
             </div>
             <button
               onClick={() => setToast(null)}
-              className="p-1 text-[#94A3B8] hover:text-white"
+              className="p-1 text-[#5A564E] hover:text-[#141619]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1055,21 +1067,21 @@ export function WalletDashboard({
         {/* VIEW 1: WALLET + LIVE QUANTUM SHIELD SIDEBAR */}
         {mainView === "wallet" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* LEFT COLUMN (7/12): Clean Spacious Wallet */}
+            {/* LEFT COLUMN (7/12): Clean Editorial Wallet */}
             <div className="lg:col-span-7 space-y-6">
               {/* Hero Balance Card */}
-              <section className="zetta-card rounded-2xl p-6 sm:p-7 space-y-6">
-                <div className="flex items-start justify-between gap-4">
+              <section className="zetta-card rounded-lg p-6 sm:p-7 space-y-6">
+                <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#D9D0BE]">
                   <div>
-                    <div className="flex items-center gap-2 text-sm text-[#A3B0C6] mb-1">
-                      <span>Total Balance</span>
-                      <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-white/8 text-[#CBD5E1]">
+                    <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-[0.12em] text-[#5A564E] mb-1.5">
+                      <span>Vault Ledger Balance</span>
+                      <span className="px-2 py-0.5 rounded bg-[#EBE4D6] border border-[#C5BCAB] text-[#141619]">
                         Sepolia
                       </span>
                     </div>
-                    <div className="text-4xl sm:text-5xl font-bold tracking-tight text-white tabular-nums">
+                    <div className="font-display text-4xl sm:text-5xl font-black tracking-tight text-[#141619] tabular-nums">
                       {loading ? (
-                        <span className="text-[#475569]">—</span>
+                        <span className="text-[#8A8377]">—</span>
                       ) : (
                         `$${totalUsdValue.toLocaleString("en-US", {
                           minimumFractionDigits: 2,
@@ -1082,7 +1094,7 @@ export function WalletDashboard({
                   <button
                     onClick={() => refreshState(false)}
                     disabled={refreshing}
-                    className="p-2.5 rounded-xl bg-[#151D31] hover:bg-[#1D2844] border border-white/10 text-[#CBD5E1] hover:text-white transition"
+                    className="p-2.5 rounded bg-[#EBE4D6] hover:bg-[#DFD5C2] border border-[#C5BCAB] text-[#2E3238] hover:text-[#141619] transition"
                     title="Refresh balances & Uniswap positions"
                   >
                     <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
@@ -1093,47 +1105,47 @@ export function WalletDashboard({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <button
                     onClick={() => setModal("send")}
-                    className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#F2C166] hover:bg-[#F7CF82] text-[#080B12] font-bold text-sm transition"
+                    className="flex items-center justify-center gap-2 py-3 px-4 rounded-md bg-[#141619] hover:bg-[#2E3238] text-[#F4EFE6] font-bold text-sm transition"
                   >
-                    <ArrowUpRight className="w-4 h-4" />
+                    <ArrowUpRight className="w-4 h-4 text-[#E5C17B]" />
                     Send
                   </button>
                   <button
                     onClick={() => setModal("receive")}
-                    className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#162038] hover:bg-[#1F2D4D] border border-white/12 text-white font-semibold text-sm transition"
+                    className="flex items-center justify-center gap-2 py-3 px-4 rounded-md bg-[#F4EFE6] hover:bg-[#EBE4D6] border border-[#141619]/35 text-[#141619] font-bold text-sm transition"
                   >
-                    <Download className="w-4 h-4 text-[#7BB6FF]" />
+                    <Download className="w-4 h-4 text-[#1D4E89]" />
                     Receive
                   </button>
                   <button
                     onClick={() => setModal("swap")}
-                    className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#162038] hover:bg-[#1F2D4D] border border-white/12 text-white font-semibold text-sm transition"
+                    className="flex items-center justify-center gap-2 py-3 px-4 rounded-md bg-[#F4EFE6] hover:bg-[#EBE4D6] border border-[#141619]/35 text-[#141619] font-bold text-sm transition"
                   >
-                    <Repeat className="w-4 h-4 text-[#F2C166]" />
+                    <Repeat className="w-4 h-4 text-[#9A6B19]" />
                     Swap
                   </button>
                   <button
                     onClick={() => setModal("mint")}
-                    className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#162038] hover:bg-[#1F2D4D] border border-white/12 text-white font-semibold text-sm transition"
+                    className="flex items-center justify-center gap-2 py-3 px-4 rounded-md bg-[#F4EFE6] hover:bg-[#EBE4D6] border border-[#141619]/35 text-[#141619] font-bold text-sm transition"
                   >
-                    <Droplets className="w-4 h-4 text-[#7BB6FF]" />
+                    <Droplets className="w-4 h-4 text-[#1D4E89]" />
                     Add LP
                   </button>
                 </div>
 
-                <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs text-[#A3B0C6]">
-                    Every outgoing tx rotates all coins, LP NFTs &amp; ENS to a hidden key.
+                <div className="pt-4 border-t border-[#D9D0BE] flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-xs text-[#5A564E] italic">
+                    Every outgoing tx rotates all coins, LP NFTs &amp; ENS to a fresh hidden key.
                   </span>
                   <button
                     onClick={handleManualRotate}
                     disabled={rotatingNow}
-                    className="px-3.5 py-1.5 rounded-lg bg-white/6 hover:bg-white/12 border border-white/10 text-xs font-semibold text-white flex items-center gap-1.5 transition disabled:opacity-50"
+                    className="px-3.5 py-1.5 rounded bg-[#EBE4D6] hover:bg-[#141619] hover:text-[#F4EFE6] border border-[#141619]/30 text-xs font-bold text-[#141619] flex items-center gap-1.5 transition disabled:opacity-50"
                   >
                     {rotatingNow ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <Sparkles className="w-3.5 h-3.5 text-[#7BB6FF]" />
+                      <Sparkles className="w-3.5 h-3.5 text-[#9A6B19]" />
                     )}
                     {rotatingNow ? "Rotating…" : "Rotate Now"}
                   </button>
@@ -1141,40 +1153,40 @@ export function WalletDashboard({
               </section>
 
               {/* Coins & Uniswap Positions Card */}
-              <section className="zetta-card rounded-2xl p-6 sm:p-7">
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-                  <div className="inline-flex p-1 rounded-xl bg-[#090C14] border border-white/10">
+              <section className="zetta-card rounded-lg p-6 sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-[#D9D0BE]">
+                  <div className="inline-flex p-1 rounded-md bg-[#EBE4D6] border border-[#C5BCAB]">
                     <button
                       onClick={() => setPortfolioTab("coins")}
-                      className={`px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 ${
+                      className={`px-4 py-1.5 rounded text-sm font-bold transition flex items-center gap-2 ${
                         portfolioTab === "coins"
-                          ? "bg-[#1B253E] text-white"
-                          : "text-[#94A3B8] hover:text-white"
+                          ? "bg-[#141619] text-[#F4EFE6]"
+                          : "text-[#5A564E] hover:text-[#141619]"
                       }`}
                     >
-                      <Coins className="w-4 h-4 text-[#F2C166]" />
+                      <Coins className={`w-4 h-4 ${portfolioTab === "coins" ? "text-[#E5C17B]" : "text-[#9A6B19]"}`} />
                       Coins ({coins.filter((c) => c.balance > 0n).length})
                     </button>
                     <button
                       onClick={() => setPortfolioTab("positions")}
-                      className={`px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 ${
+                      className={`px-4 py-1.5 rounded text-sm font-bold transition flex items-center gap-2 ${
                         portfolioTab === "positions"
-                          ? "bg-[#1B253E] text-white"
-                          : "text-[#94A3B8] hover:text-white"
+                          ? "bg-[#141619] text-[#F4EFE6]"
+                          : "text-[#5A564E] hover:text-[#141619]"
                       }`}
                     >
-                      <Layers className="w-4 h-4 text-[#7BB6FF]" />
+                      <Layers className={`w-4 h-4 ${portfolioTab === "positions" ? "text-[#E5C17B]" : "text-[#1D4E89]"}`} />
                       Uniswap Positions ({positions.length})
                     </button>
                   </div>
 
                   {portfolioTab === "coins" && (
-                    <label className="flex items-center gap-2 text-xs font-medium text-[#A3B0C6] cursor-pointer select-none">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-[#5A564E] cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={showZeroBalances}
                         onChange={(e) => setShowZeroBalances(e.target.checked)}
-                        className="w-4 h-4 accent-[#F2C166]"
+                        className="w-4 h-4 accent-[#141619]"
                       />
                       Show all Uniswap coins
                     </label>
@@ -1184,8 +1196,8 @@ export function WalletDashboard({
                 {portfolioTab === "coins" ? (
                   <div className="space-y-2.5">
                     {loading ? (
-                      <div className="py-10 text-center text-sm text-[#94A3B8] flex items-center justify-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin text-[#F2C166]" /> Loading balances…
+                      <div className="py-10 text-center text-sm text-[#5A564E] flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin text-[#9A6B19]" /> Loading balances…
                       </div>
                     ) : (
                       displayedCoins.map((c) => {
@@ -1199,22 +1211,22 @@ export function WalletDashboard({
                         return (
                           <div
                             key={c.token.address}
-                            className="flex items-center justify-between p-4 rounded-xl bg-[#121829] hover:bg-[#171F35] border border-white/8 transition"
+                            className="flex items-center justify-between p-4 rounded-md bg-[#F4EFE6] hover:bg-[#EBE4D6] border border-[#D9D0BE] transition"
                           >
                             <div className="flex items-center gap-3.5">
                               <div
-                                className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0"
+                                className="w-10 h-10 rounded-full flex items-center justify-center font-mono font-bold text-xs text-[#FFFCF6] border border-[#141619]/25 shrink-0"
                                 style={{
-                                  background: `linear-gradient(135deg, ${c.token.color}, #101626)`,
+                                  background: `linear-gradient(135deg, ${c.token.color}, #141619)`,
                                 }}
                               >
                                 {c.token.symbol.slice(0, 4)}
                               </div>
                               <div>
-                                <div className="text-sm font-semibold text-white">
+                                <div className="text-sm font-bold text-[#141619]">
                                   {c.token.name}
                                 </div>
-                                <div className="text-xs text-[#94A3B8] font-mono mt-0.5">
+                                <div className="text-xs text-[#5A564E] font-mono mt-0.5">
                                   {c.token.symbol}
                                   {c.usdPrice > 0
                                     ? ` · $${c.usdPrice.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
@@ -1225,13 +1237,13 @@ export function WalletDashboard({
 
                             <div className="text-right">
                               <div
-                                className={`text-sm font-semibold font-mono ${
-                                  c.balance > 0n ? "text-white" : "text-[#64748B]"
+                                className={`text-sm font-bold font-mono ${
+                                  c.balance > 0n ? "text-[#141619]" : "text-[#8A8377]"
                                 }`}
                               >
                                 {displayBal} {c.token.symbol}
                               </div>
-                              <div className="text-xs text-[#94A3B8] font-mono mt-0.5">
+                              <div className="text-xs text-[#5A564E] font-mono mt-0.5">
                                 $
                                 {c.usdValue.toLocaleString("en-US", {
                                   minimumFractionDigits: 2,
@@ -1250,49 +1262,49 @@ export function WalletDashboard({
                         value={customTokenInput}
                         onChange={(e) => setCustomTokenInput(e.target.value)}
                         placeholder="Add custom Sepolia ERC-20 address (0x…)"
-                        className="flex-1 rounded-xl bg-[#090C14] border border-white/12 focus:border-[#F2C166] outline-none px-4 py-2.5 text-sm font-mono text-white placeholder:text-[#64748B]"
+                        className="flex-1 rounded-md bg-[#F4EFE6] border border-[#C5BCAB] focus:border-[#141619] focus:bg-[#FFFCF6] outline-none px-4 py-2.5 text-sm font-mono text-[#141619] placeholder:text-[#8A8377]"
                       />
                       <button
                         type="submit"
                         disabled={addingToken || !customTokenInput.trim()}
-                        className="px-4 py-2.5 rounded-xl bg-[#182138] hover:bg-[#223052] border border-white/12 text-sm font-semibold text-white flex items-center gap-1.5 disabled:opacity-40 transition"
+                        className="px-4 py-2.5 rounded-md bg-[#EBE4D6] hover:bg-[#141619] hover:text-[#F4EFE6] border border-[#141619]/30 text-sm font-bold text-[#141619] flex items-center gap-1.5 disabled:opacity-40 transition"
                       >
                         {addingToken ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
-                          <Plus className="w-4 h-4 text-[#F2C166]" />
+                          <Plus className="w-4 h-4" />
                         )}
                         Add
                       </button>
                     </form>
-                    {addTokenErr && <div className="text-xs text-rose-400 px-1">{addTokenErr}</div>}
+                    {addTokenErr && <div className="text-xs text-[#8F1D1D] font-medium px-1">{addTokenErr}</div>}
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {loading ? (
-                      <div className="py-10 text-center text-sm text-[#94A3B8] flex items-center justify-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin text-[#7BB6FF]" /> Scanning Uniswap
+                      <div className="py-10 text-center text-sm text-[#5A564E] flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin text-[#1D4E89]" /> Scanning Uniswap
                         V3 positions…
                       </div>
                     ) : positions.length === 0 ? (
-                      <div className="p-8 rounded-xl bg-[#0A0E18] border border-dashed border-white/15 text-center space-y-3">
-                        <div className="w-12 h-12 mx-auto rounded-xl bg-[#7BB6FF]/12 flex items-center justify-center">
-                          <Droplets className="w-6 h-6 text-[#7BB6FF]" />
+                      <div className="p-8 rounded-md bg-[#F4EFE6] border border-dashed border-[#B5AB98] text-center space-y-3">
+                        <div className="w-12 h-12 mx-auto rounded-full bg-[#E8F0FA] border border-[#1D4E89]/30 flex items-center justify-center">
+                          <Droplets className="w-6 h-6 text-[#1D4E89]" />
                         </div>
                         <div>
-                          <div className="text-base font-semibold text-white">
+                          <div className="font-display text-lg font-bold text-[#141619]">
                             No Uniswap V3 LP positions yet
                           </div>
-                          <p className="text-sm text-[#94A3B8] max-w-md mx-auto mt-1">
+                          <p className="text-sm text-[#5A564E] max-w-md mx-auto mt-1">
                             Mint a live Sepolia Uniswap V3 LP NFT in one click — it auto-migrates
                             on every future wallet or agent transaction.
                           </p>
                         </div>
                         <button
                           onClick={() => setModal("mint")}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#F2C166] hover:bg-[#F7CF82] text-[#080B12] font-bold text-sm transition"
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-[#141619] hover:bg-[#2E3238] text-[#F4EFE6] font-bold text-sm transition"
                         >
-                          <Sparkles className="w-4 h-4" />
+                          <Sparkles className="w-4 h-4 text-[#E5C17B]" />
                           Add Uniswap V3 Liquidity
                         </button>
                       </div>
@@ -1300,21 +1312,21 @@ export function WalletDashboard({
                       positions.map((pos) => (
                         <div
                           key={pos.tokenId.toString()}
-                          className="p-5 rounded-xl bg-[#121829] border border-white/10 space-y-3.5"
+                          className="p-5 rounded-md bg-[#F4EFE6] border border-[#C5BCAB] space-y-3.5"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2.5">
-                              <span className="text-base font-bold text-white">
+                              <span className="font-display text-lg font-bold text-[#141619]">
                                 {pos.token0Symbol} / {pos.token1Symbol}
                               </span>
-                              <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-white/10 text-[#E2E8F0]">
+                              <span className="text-xs font-mono font-semibold px-2.5 py-0.5 rounded bg-[#EBE4D6] border border-[#C5BCAB] text-[#141619]">
                                 {(pos.fee / 10000).toFixed(2)}%
                               </span>
                               <span
-                                className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
+                                className={`text-xs font-semibold px-2.5 py-0.5 rounded ${
                                   pos.inRange
-                                    ? "bg-[#7BB6FF]/15 text-[#C5DFFF]"
-                                    : "bg-amber-500/15 text-amber-300"
+                                    ? "bg-[#E8F0FA] text-[#1D4E89] border border-[#1D4E89]/30"
+                                    : "bg-[#F9ECEC] text-[#8F1D1D] border border-[#8F1D1D]/30"
                                 }`}
                               >
                                 {pos.inRange ? "● In Range" : "● Out of Range"}
@@ -1325,28 +1337,28 @@ export function WalletDashboard({
                               href={`${ETHERSCAN_SEPOLIA}/nft/${UNISWAP_SEPOLIA.positionManager}/${pos.tokenId.toString()}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-xs font-mono text-[#FAE0A8] hover:text-white flex items-center gap-1"
+                              className="text-xs font-mono font-semibold text-[#8F1D1D] hover:underline flex items-center gap-1"
                             >
                               NFT #{pos.tokenId.toString()} <ExternalLink className="w-3.5 h-3.5" />
                             </a>
                           </div>
 
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                            <div className="p-3 rounded-lg bg-[#0A0E18] border border-white/8">
-                              <div className="text-[#94A3B8] mb-0.5">Tick Range</div>
-                              <div className="font-mono text-white font-medium">
+                            <div className="p-3 rounded bg-[#FFFCF6] border border-[#D9D0BE]">
+                              <div className="text-[#5A564E] mb-0.5">Tick Range</div>
+                              <div className="font-mono text-[#141619] font-semibold">
                                 {pos.tickLower} ↔ {pos.tickUpper}
                               </div>
                             </div>
-                            <div className="p-3 rounded-lg bg-[#0A0E18] border border-white/8">
-                              <div className="text-[#94A3B8] mb-0.5">Liquidity</div>
-                              <div className="font-mono text-white font-medium truncate">
+                            <div className="p-3 rounded bg-[#FFFCF6] border border-[#D9D0BE]">
+                              <div className="text-[#5A564E] mb-0.5">Liquidity</div>
+                              <div className="font-mono text-[#141619] font-semibold truncate">
                                 {pos.liquidity.toString()}
                               </div>
                             </div>
-                            <div className="p-3 rounded-lg bg-[#0A0E18] border border-white/8">
-                              <div className="text-[#94A3B8] mb-0.5">Quantum Protection</div>
-                              <div className="font-semibold text-[#7BB6FF]">Auto-Migrates ✓</div>
+                            <div className="p-3 rounded bg-[#FFFCF6] border border-[#D9D0BE]">
+                              <div className="text-[#5A564E] mb-0.5">Quantum Protection</div>
+                              <div className="font-bold text-[#1D4E89]">Auto-Migrates ✓</div>
                             </div>
                           </div>
                         </div>
@@ -1479,25 +1491,25 @@ export function WalletDashboard({
 
       {/* Seed Backup Modal */}
       {showSeedModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md zetta-card rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-[#F2C166]" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141619]/65 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md zetta-card rounded-lg border-[#141619] p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#D9D0BE]">
+              <h3 className="font-display text-xl font-bold text-[#141619] flex items-center gap-2">
+                <KeyRound className="w-5 h-5 text-[#9A6B19]" />
                 Recovery Seed Phrase
               </h3>
               <button
                 onClick={() => setShowSeedModal(false)}
-                className="p-1.5 rounded-lg text-[#94A3B8] hover:text-white"
+                className="p-1.5 rounded text-[#5A564E] hover:text-[#141619]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-sm text-[#A3B0C6] leading-relaxed">
+            <p className="text-sm text-[#5A564E] leading-relaxed">
               This 12-word seed phrase derives all past burned vaults and every future hidden vault
-              (<span className="font-mono text-white">m/44&apos;/60&apos;/0&apos;/0/i</span>).
+              (<span className="font-mono font-semibold text-[#141619]">m/44&apos;/60&apos;/0&apos;/0/i</span>).
             </p>
-            <div className="p-4 rounded-xl bg-[#090C14] border border-white/12 font-mono text-sm text-white leading-relaxed select-all">
+            <div className="p-4 rounded-md bg-[#EBE4D6] border border-[#C5BCAB] font-mono text-sm font-semibold text-[#141619] leading-relaxed select-all">
               {session.mnemonic}
             </div>
             <button
@@ -1505,7 +1517,7 @@ export function WalletDashboard({
                 navigator.clipboard.writeText(session.mnemonic);
                 setShowSeedModal(false);
               }}
-              className="w-full py-3 rounded-xl bg-[#F2C166] hover:bg-[#F7CF82] text-[#080B12] font-bold text-sm transition"
+              className="w-full py-3 rounded-md bg-[#141619] hover:bg-[#2E3238] text-[#F4EFE6] font-bold text-sm transition"
             >
               Copy Seed Phrase &amp; Close
             </button>

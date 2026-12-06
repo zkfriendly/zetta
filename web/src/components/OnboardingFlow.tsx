@@ -190,40 +190,45 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const words = mnemonic ? mnemonic.split(" ") : [];
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12">
-      {/* Clean Hero Header */}
-      <div className="text-center max-w-xl mb-8 space-y-3">
-        <div className="flex items-center justify-center gap-3">
-          <ZettaMark size={44} />
-          <h1 className="text-4xl font-bold tracking-tight text-white">Zetta</h1>
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10">
+      {/* Editorial Broadsheet Hero Header */}
+      <div className="w-full max-w-4xl mb-8 pb-5 masthead-border text-center space-y-2.5">
+        <div className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-[#8F1D1D]">
+          Post-Quantum Custody · Ethereum Sepolia · EIP-7702 &amp; ENSv2
         </div>
-        <p className="text-base text-[#B6C2D6] leading-relaxed">
-          The post-quantum rotating wallet inspired by{" "}
-          <span className="text-[#FAE0A8] font-medium">binary Zeta stars</span>. Every transaction
-          burns the spent key to <span className="font-mono text-white">0 wei</span> and shifts all
-          your coins, Uniswap positions, and{" "}
-          <span className="text-[#7BB6FF] font-medium">.zetta.eth</span> name to a fresh hidden
-          vault.
+        <div className="flex items-center justify-center gap-3.5">
+          <ZettaMark size={44} />
+          <h1 className="font-display text-4xl sm:text-5xl font-black tracking-tight text-[#141619]">
+            ZETTA
+          </h1>
+        </div>
+        <p className="text-base text-[#2E3238] max-w-2xl mx-auto leading-relaxed">
+          Automated post-quantum &ldquo;bunker mode&rdquo; inspired by{" "}
+          <span className="font-semibold text-[#141619]">binary Zeta stars</span>. Every transaction
+          burns the spent key to <span className="font-mono font-semibold text-[#8F1D1D]">0 wei</span>{" "}
+          and shifts all coins, Uniswap LP NFTs, and your{" "}
+          <span className="font-mono font-semibold text-[#1D4E89]">.zetta.eth</span> name to a fresh
+          hidden vault.
         </p>
       </div>
 
-      {/* Main Centered Spacious Card */}
-      <div className="w-full max-w-lg zetta-card rounded-2xl p-6 sm:p-8">
+      {/* Main Centered Spacious Archival Card */}
+      <div className="w-full max-w-lg zetta-card rounded-lg p-6 sm:p-8">
         {/* Tabs */}
-        <div className="grid grid-cols-2 gap-1.5 p-1.5 rounded-xl bg-[#090C14] border border-white/10 mb-7">
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-md bg-[#EBE4D6] border border-[#C5BCAB] mb-7">
           <button
             type="button"
             onClick={() => {
               setMode("create");
               setError(null);
             }}
-            className={`py-2.5 text-sm font-semibold rounded-lg transition flex items-center justify-center gap-2 ${
+            className={`py-2.5 text-sm font-bold rounded transition flex items-center justify-center gap-2 ${
               mode === "create"
-                ? "bg-[#182136] text-white border border-[#F2C166]/35"
-                : "text-[#94A3B8] hover:text-white"
+                ? "bg-[#141619] text-[#F4EFE6]"
+                : "text-[#5A564E] hover:text-[#141619]"
             }`}
           >
-            <Sparkles className="w-4 h-4 text-[#F2C166]" />
+            <Sparkles className={`w-4 h-4 ${mode === "create" ? "text-[#E5C17B]" : "text-[#9A6B19]"}`} />
             Create Wallet
           </button>
           <button
@@ -232,13 +237,13 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               setMode("recover");
               setError(null);
             }}
-            className={`py-2.5 text-sm font-semibold rounded-lg transition flex items-center justify-center gap-2 ${
+            className={`py-2.5 text-sm font-bold rounded transition flex items-center justify-center gap-2 ${
               mode === "recover"
-                ? "bg-[#182136] text-white border border-[#7BB6FF]/35"
-                : "text-[#94A3B8] hover:text-white"
+                ? "bg-[#141619] text-[#F4EFE6]"
+                : "text-[#5A564E] hover:text-[#141619]"
             }`}
           >
-            <KeyRound className="w-4 h-4 text-[#7BB6FF]" />
+            <KeyRound className={`w-4 h-4 ${mode === "recover" ? "text-[#E5C17B]" : "text-[#1D4E89]"}`} />
             Recover Seed
           </button>
         </div>
@@ -247,8 +252,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           <form onSubmit={handleCreateWallet} className="space-y-6">
             {/* Step 1: ENS Name */}
             <div>
-              <label className="block text-sm font-semibold text-white mb-2">
-                1. Choose your permanent ENS name
+              <label className="block text-sm font-bold text-[#141619] mb-2">
+                1. Choose your permanent ENSv2 name
               </label>
               <div className="relative flex items-center">
                 <input
@@ -258,39 +263,39 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   placeholder="alcor"
                   autoComplete="off"
                   spellCheck={false}
-                  className="w-full rounded-xl bg-[#090C14] border border-white/15 focus:border-[#F2C166] focus:ring-2 focus:ring-[#F2C166]/20 outline-none pl-4 pr-32 py-3.5 text-base font-medium text-white placeholder:text-[#64748B] transition"
+                  className="w-full rounded-md bg-[#F4EFE6] border border-[#141619]/30 focus:border-[#141619] focus:bg-[#FFFCF6] outline-none pl-4 pr-32 py-3 text-base font-medium text-[#141619] placeholder:text-[#8A8377] transition"
                 />
-                <span className="absolute right-4 text-sm font-mono font-semibold text-[#F2C166] select-none">
+                <span className="absolute right-4 text-sm font-mono font-semibold text-[#9A6B19] select-none">
                   .{ZETTA_CONTRACTS.parentDomain}
                 </span>
               </div>
 
               <div className="mt-2 min-h-[22px] text-sm">
                 {availability === "checking" && (
-                  <span className="text-[#94A3B8] flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#F2C166]" /> Checking Sepolia
+                  <span className="text-[#5A564E] flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#9A6B19]" /> Checking Sepolia
                     ENSv2…
                   </span>
                 )}
                 {availability === "available" && (
-                  <span className="text-[#7BB6FF] font-medium flex items-center gap-2">
+                  <span className="text-[#1D4E89] font-semibold flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4" /> {formatFullEnsName(cleanLabel)} is
                     available!
                   </span>
                 )}
                 {availability === "taken" && (
-                  <span className="text-rose-400 flex items-center gap-2">
+                  <span className="text-[#8F1D1D] font-semibold flex items-center gap-2">
                     <AlertCircle className="w-4 h-4" /> {formatFullEnsName(cleanLabel)} is already
                     taken.
                   </span>
                 )}
                 {availability === "invalid" && (
-                  <span className="text-amber-300">
+                  <span className="text-[#9A6B19] font-medium">
                     Use 2–32 lowercase letters, numbers, or hyphens.
                   </span>
                 )}
                 {availability === "idle" && (
-                  <span className="text-[#94A3B8]">
+                  <span className="text-[#5A564E]">
                     Your ENS name automatically follows every wallet rotation.
                   </span>
                 )}
@@ -300,21 +305,21 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             {/* Step 2: Seed Phrase */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-sm font-semibold text-white">
+                <label className="text-sm font-bold text-[#141619]">
                   2. Master recovery phrase
                 </label>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setMnemonic(generateNewSeedPhrase())}
-                    className="text-xs font-medium text-[#A3B0C6] hover:text-white flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-white/5 transition"
+                    className="text-xs font-semibold text-[#5A564E] hover:text-[#141619] flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#C5BCAB] hover:border-[#141619] transition"
                   >
                     <RefreshCw className="w-3.5 h-3.5" /> New
                   </button>
                   <button
                     type="button"
                     onClick={handleCopySeed}
-                    className="text-xs font-medium text-[#FAE0A8] hover:text-white flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F2C166]/12 border border-[#F2C166]/30 transition"
+                    className="text-xs font-semibold text-[#141619] hover:bg-[#141619] hover:text-[#F4EFE6] flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#EBE4D6] border border-[#141619]/30 transition"
                   >
                     {copiedSeed ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedSeed ? "Copied" : "Copy"}
@@ -322,25 +327,25 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 p-3.5 rounded-xl bg-[#090C14] border border-white/10">
+              <div className="grid grid-cols-3 gap-2 p-3 rounded-md bg-[#EBE4D6] border border-[#C5BCAB]">
                 {words.map((word, idx) => (
                   <div
                     key={`${idx}-${word}`}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-lg bg-[#121829] text-xs font-mono"
+                    className="flex items-center gap-2 px-2.5 py-2 rounded bg-[#FFFCF6] border border-[#D9D0BE] text-xs font-mono"
                   >
-                    <span className="text-[#64748B] w-4 text-right">{idx + 1}.</span>
-                    <span className="text-white font-medium">{word}</span>
+                    <span className="text-[#8A8377] w-4 text-right">{idx + 1}.</span>
+                    <span className="text-[#141619] font-semibold">{word}</span>
                   </div>
                 ))}
               </div>
 
               {previewVault0 && (
-                <div className="mt-2.5 flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#7BB6FF]/10 border border-[#7BB6FF]/25 text-xs">
-                  <span className="text-[#C5DFFF] font-medium flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-[#7BB6FF]" />
+                <div className="mt-2.5 flex items-center justify-between px-3.5 py-2.5 rounded-md bg-[#E8F0FA] border border-[#1D4E89]/30 text-xs">
+                  <span className="text-[#1D4E89] font-semibold flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-[#1D4E89]" />
                     First Vault #0 (Hidden Key)
                   </span>
-                  <span className="font-mono text-white">
+                  <span className="font-mono font-semibold text-[#141619]">
                     {previewVault0.slice(0, 8)}…{previewVault0.slice(-6)}
                   </span>
                 </div>
@@ -348,12 +353,12 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             </div>
 
             {/* Pre-fund option */}
-            <label className="flex items-center justify-between gap-4 p-4 rounded-xl bg-[#121829] border border-white/10 cursor-pointer hover:border-white/20 transition">
+            <label className="flex items-center justify-between gap-4 p-4 rounded-md bg-[#EBE4D6] border border-[#C5BCAB] cursor-pointer hover:border-[#141619] transition">
               <div>
-                <div className="text-sm font-semibold text-white">
+                <div className="text-sm font-bold text-[#141619]">
                   Pre-fund with 0.05 Sepolia ETH
                 </div>
-                <div className="text-xs text-[#94A3B8] mt-0.5">
+                <div className="text-xs text-[#5A564E] mt-0.5">
                   Instant testnet funds so you can try Send, Swap, Add LP &amp; Agent immediately
                 </div>
               </div>
@@ -361,12 +366,12 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 type="checkbox"
                 checked={fundOnCreate}
                 onChange={(e) => setFundOnCreate(e.target.checked)}
-                className="w-5 h-5 accent-[#F2C166] cursor-pointer shrink-0"
+                className="w-5 h-5 accent-[#141619] cursor-pointer shrink-0"
               />
             </label>
 
             {error && (
-              <div className="p-3.5 rounded-xl bg-rose-500/12 border border-rose-500/35 text-rose-200 text-sm flex items-start gap-2.5">
+              <div className="p-3.5 rounded-md bg-[#F9ECEC] border border-[#8F1D1D]/45 text-[#8F1D1D] text-sm font-medium flex items-start gap-2.5">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
@@ -375,11 +380,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             <button
               type="submit"
               disabled={Boolean(busyStep) || availability !== "available"}
-              className="w-full py-4 rounded-xl bg-[#F2C166] hover:bg-[#F7CF82] disabled:opacity-40 disabled:cursor-not-allowed text-[#080B12] font-bold text-base transition flex items-center justify-center gap-2 shadow-lg shadow-[#F2C166]/15"
+              className="w-full py-3.5 rounded-md bg-[#141619] hover:bg-[#2E3238] disabled:opacity-40 disabled:cursor-not-allowed text-[#F4EFE6] font-bold text-base transition flex items-center justify-center gap-2"
             >
               {busyStep ? (
                 <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <Loader2 className="w-5 h-5 animate-spin text-[#E5C17B]" />
                   <span>{busyStep}</span>
                 </>
               ) : (
@@ -393,7 +398,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         ) : (
           <form onSubmit={handleRecoverWallet} className="space-y-5">
             <div>
-              <label className="block text-sm font-semibold text-white mb-2">
+              <label className="block text-sm font-bold text-[#141619] mb-2">
                 12 or 24-word recovery phrase
               </label>
               <textarea
@@ -401,12 +406,12 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 value={recoverMnemonic}
                 onChange={(e) => setRecoverMnemonic(e.target.value)}
                 placeholder="word1 word2 word3 ... word12"
-                className="w-full rounded-xl bg-[#090C14] border border-white/15 focus:border-[#7BB6FF] outline-none p-4 text-sm font-mono text-white placeholder:text-[#64748B]"
+                className="w-full rounded-md bg-[#F4EFE6] border border-[#141619]/30 focus:border-[#141619] focus:bg-[#FFFCF6] outline-none p-4 text-sm font-mono text-[#141619] placeholder:text-[#8A8377]"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-white mb-2">
+              <label className="block text-sm font-bold text-[#141619] mb-2">
                 Your Zetta ENS name (optional)
               </label>
               <div className="relative flex items-center">
@@ -415,19 +420,19 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   value={recoverEns}
                   onChange={(e) => setRecoverEns(e.target.value)}
                   placeholder="alcor"
-                  className="w-full rounded-xl bg-[#090C14] border border-white/15 focus:border-[#7BB6FF] outline-none pl-4 pr-32 py-3.5 text-base text-white placeholder:text-[#64748B]"
+                  className="w-full rounded-md bg-[#F4EFE6] border border-[#141619]/30 focus:border-[#141619] focus:bg-[#FFFCF6] outline-none pl-4 pr-32 py-3 text-base text-[#141619] placeholder:text-[#8A8377]"
                 />
-                <span className="absolute right-4 text-sm font-mono font-semibold text-[#7BB6FF]">
+                <span className="absolute right-4 text-sm font-mono font-semibold text-[#1D4E89]">
                   .{ZETTA_CONTRACTS.parentDomain}
                 </span>
               </div>
-              <p className="mt-2 text-xs text-[#94A3B8]">
+              <p className="mt-2 text-xs text-[#5A564E]">
                 No account database needed — Zetta scans Sepolia to find your current hidden vault.
               </p>
             </div>
 
             {error && (
-              <div className="p-3.5 rounded-xl bg-rose-500/12 border border-rose-500/35 text-rose-200 text-sm flex items-start gap-2.5">
+              <div className="p-3.5 rounded-md bg-[#F9ECEC] border border-[#8F1D1D]/45 text-[#8F1D1D] text-sm font-medium flex items-start gap-2.5">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
@@ -436,11 +441,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             <button
               type="submit"
               disabled={Boolean(busyStep)}
-              className="w-full py-4 rounded-xl bg-[#7BB6FF] hover:bg-[#9CC9FF] disabled:opacity-40 text-[#080B12] font-bold text-base transition flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-md bg-[#141619] hover:bg-[#2E3238] disabled:opacity-40 text-[#F4EFE6] font-bold text-base transition flex items-center justify-center gap-2"
             >
               {busyStep ? (
                 <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <Loader2 className="w-5 h-5 animate-spin text-[#E5C17B]" />
                   <span>{busyStep}</span>
                 </>
               ) : (
@@ -454,35 +459,41 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         )}
       </div>
 
-      {/* Concise, Readable 3-Column Binary Zeta Story Footer */}
-      <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl w-full">
-        <div className="p-5 rounded-2xl bg-[#0E1320]/85 border border-white/10">
-          <div className="text-xs font-mono font-semibold text-[#7BB6FF] mb-1">
-            Mizar &amp; Alcor (ζ UMa)
+      {/* Editorial 3-Column Binary Zeta Footer Notes */}
+      <div className="mt-8 pt-6 border-t border-[#C5BCAB] grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl w-full">
+        <div className="md:pr-5 md:border-r md:border-[#C5BCAB]">
+          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[#1D4E89] mb-1">
+            I · Mizar &amp; Alcor (ζ UMa)
           </div>
-          <div className="text-sm font-semibold text-white mb-1">Hidden Companion Key</div>
-          <p className="text-xs text-[#A3B0C6] leading-relaxed">
+          <div className="font-display text-base font-bold text-[#141619] mb-1">
+            Hidden Companion Key
+          </div>
+          <p className="text-xs text-[#5A564E] leading-relaxed">
             Your active vault stays at nonce 0 with its public key concealed — just like Alcor
             hidden beside Mizar.
           </p>
         </div>
-        <div className="p-5 rounded-2xl bg-[#0E1320]/85 border border-white/10">
-          <div className="text-xs font-mono font-semibold text-[#F2C166] mb-1">
-            Eclipsing Binary (ζ Aur)
+        <div className="md:pr-5 md:border-r md:border-[#C5BCAB]">
+          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[#8F1D1D] mb-1">
+            II · Eclipsing Binary (ζ Aur)
           </div>
-          <div className="text-sm font-semibold text-white mb-1">1-Tx Atomic Burn &amp; Sweep</div>
-          <p className="text-xs text-[#A3B0C6] leading-relaxed">
+          <div className="font-display text-base font-bold text-[#141619] mb-1">
+            1-Tx Atomic Burn &amp; Sweep
+          </div>
+          <p className="text-xs text-[#5A564E] leading-relaxed">
             One EIP-7702 transaction executes your trade or send, empties the spent key to 0 wei,
             and moves every asset to the next twin.
           </p>
         </div>
-        <div className="p-5 rounded-2xl bg-[#0E1320]/85 border border-white/10">
-          <div className="text-xs font-mono font-semibold text-[#C5DFFF] mb-1">
-            Twin Solar Pair (ζ Ret)
+        <div>
+          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[#9A6B19] mb-1">
+            III · Twin Solar Pair (ζ Ret)
           </div>
-          <div className="text-sm font-semibold text-white mb-1">One Permanent ENS Name</div>
-          <p className="text-xs text-[#A3B0C6] leading-relaxed">
-            Senders and AI agents always pay <span className="font-mono text-white">.zetta.eth</span>{" "}
+          <div className="font-display text-base font-bold text-[#141619] mb-1">
+            One Permanent ENS Name
+          </div>
+          <p className="text-xs text-[#5A564E] leading-relaxed">
+            Senders and AI agents always pay <span className="font-mono font-semibold text-[#141619]">.zetta.eth</span>{" "}
             — ENSv2 points automatically to each fresh vault.
           </p>
         </div>

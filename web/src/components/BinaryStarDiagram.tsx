@@ -8,7 +8,7 @@ interface ZettaMarkProps {
 }
 
 /**
- * Clean Binary Zeta Star emblem: warm gold primary star + bright blue companion orbiting one center.
+ * Engraved editorial Binary Zeta Star emblem: charcoal ink primary + brass companion orbiting one center.
  */
 export function ZettaMark({ size = 34, className = "" }: ZettaMarkProps) {
   return (
@@ -21,21 +21,20 @@ export function ZettaMark({ size = 34, className = "" }: ZettaMarkProps) {
       className={className}
       aria-label="Zetta Binary Star Logo"
     >
-      <circle cx="24" cy="24" r="21" stroke="#F2C166" strokeOpacity="0.28" strokeWidth="1.2" />
+      <circle cx="24" cy="24" r="21" stroke="#141619" strokeWidth="1.5" />
       <ellipse
         cx="24"
         cy="24"
         rx="17"
-        ry="8.5"
+        ry="8.2"
         transform="rotate(-28 24 24)"
-        stroke="#7BB6FF"
-        strokeOpacity="0.55"
-        strokeWidth="1.2"
+        stroke="#8F1D1D"
+        strokeWidth="1.25"
         strokeDasharray="3 3"
       />
-      <circle cx="24" cy="24" r="2" fill="#F2C166" />
-      <circle cx="15" cy="29" r="4.2" fill="#F2C166" />
-      <circle cx="33" cy="19" r="3.1" fill="#7BB6FF" />
+      <circle cx="24" cy="24" r="2" fill="#B7852B" />
+      <circle cx="15" cy="29" r="4.6" fill="#141619" />
+      <circle cx="33" cy="19" r="3.2" fill="#B7852B" />
     </svg>
   );
 }
@@ -51,15 +50,15 @@ interface BinaryStarDiagramProps {
 
 function short(addr?: string) {
   if (!addr) return "0x...";
-  return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+  return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
 }
 
 /**
- * Clear, spacious Binary Zeta Star Orbit Diagram showing:
- * - Center: Permanent ENS name (alice.zetta.eth)
- * - Active Star (Blue): Current unexposed vault (Nonce 0)
- * - Next Star (Gold): Pre-derived standby companion vault
- * - Outer Ring (Coral): Previously burned 0-wei vaults
+ * Archival Astronomical Plate — Binary Zeta Star Vault Orbit Diagram:
+ * - Center: Permanent ENSv2 name (alice.zetta.eth)
+ * - Active Star (Cobalt Ink): Current unexposed vault (Nonce 0)
+ * - Next Star (Brass): Pre-derived standby companion vault
+ * - Outer Ring (Crimson): Previously burned 0-wei vaults
  */
 export function BinaryStarDiagram({
   ensName,
@@ -72,47 +71,39 @@ export function BinaryStarDiagram({
   const remnantsToShow = Math.min(burnedCount, 6);
 
   return (
-    <div className="w-full rounded-2xl bg-[#0A0E18] border border-white/10 p-5">
-      <div className="flex items-center justify-between mb-3">
+    <div className="w-full rounded-lg bg-[#FFFCF6] border border-[#141619] p-5 shadow-[0_2px_0_rgba(20,22,25,0.08)]">
+      <div className="flex items-start justify-between gap-3 pb-3 mb-3 border-b border-[#C5BCAB]">
         <div>
-          <h3 className="text-sm font-semibold text-white">Binary Star Vault Orbit</h3>
-          <p className="text-xs text-[#A3B0C6] mt-0.5">
+          <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#8F1D1D]">
+            Plate I · Orbital Key Custody
+          </div>
+          <h3 className="font-display text-lg font-extrabold text-[#141619] mt-0.5">
+            Binary Star Vault Orbit
+          </h3>
+          <p className="text-xs text-[#5A564E] mt-0.5 leading-snug">
             Like binary Zeta stars (Mizar &amp; Alcor), your active key stays hidden while your ENS
             name stays fixed at the center.
           </p>
         </div>
-        <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-[#7BB6FF]/15 text-[#C5DFFF] border border-[#7BB6FF]/30 shrink-0">
+        <span className="text-xs font-mono font-semibold px-2.5 py-1 rounded bg-[#141619] text-[#F4EFE6] shrink-0">
           Vault #{activeIndex}
         </span>
       </div>
 
       <svg
-        viewBox="0 0 560 220"
-        className="w-full h-auto block select-none"
+        viewBox="0 0 560 226"
+        className="w-full h-auto block select-none bg-[#F4EFE6]/65 rounded border border-[#D9D0BE]"
         role="img"
         aria-label="Binary star orbital vault diagram"
       >
-        <defs>
-          <radialGradient id="blueStarGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="40%" stopColor="#7BB6FF" />
-            <stop offset="100%" stopColor="#4A90F5" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="goldStarGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#FFF7E2" />
-            <stop offset="45%" stopColor="#F2C166" />
-            <stop offset="100%" stopColor="#DFA33B" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-
         {/* Outer burned-vault ring */}
         <ellipse
           cx="280"
-          cy="110"
-          rx="235"
+          cy="114"
+          rx="234"
           ry="84"
-          stroke="#F87171"
-          strokeOpacity="0.18"
+          stroke="#8F1D1D"
+          strokeOpacity="0.32"
           strokeWidth="1.2"
           strokeDasharray="4 6"
           fill="none"
@@ -121,10 +112,10 @@ export function BinaryStarDiagram({
         {/* Binary orbital path */}
         <ellipse
           cx="280"
-          cy="110"
+          cy="114"
           rx="165"
           ry="56"
-          stroke="#F2C166"
+          stroke="#141619"
           strokeOpacity="0.35"
           strokeWidth="1.4"
           fill="none"
@@ -132,151 +123,171 @@ export function BinaryStarDiagram({
 
         {/* Atomic EIP-7702 transfer arrow from Active -> Next */}
         <path
-          d="M 132 104 Q 280 42 428 104"
-          stroke="#7BB6FF"
-          strokeOpacity="0.55"
-          strokeWidth="1.6"
-          strokeDasharray="5 5"
+          d="M 132 108 Q 280 44 428 108"
+          stroke="#1D4E89"
+          strokeOpacity="0.72"
+          strokeWidth="1.8"
+          strokeDasharray="5 4"
           fill="none"
         />
         <text
           x="280"
-          y="25"
+          y="26"
           textAnchor="middle"
-          fill="#E2E8F0"
+          fill="#141619"
           fontSize="13.5"
-          fontWeight="600"
-          fontFamily="var(--font-sans), sans-serif"
+          fontWeight="700"
+          fontFamily='"Plus Jakarta Sans", sans-serif'
         >
           1-Tx EIP-7702 Atomic Sweep on Every Transaction
         </text>
 
-        {/* Burned vaults along outer arc */}
+        {/* Burned vaults along outer arc (placed cleanly along lower-center arc away from labels) */}
         {Array.from({ length: remnantsToShow }).map((_, i) => {
-          const angle = Math.PI * 0.72 + i * 0.25;
-          const cx = 280 + Math.cos(angle) * 235;
-          const cy = 110 + Math.sin(angle) * 84;
-          return <circle key={i} cx={cx} cy={cy} r="4.5" fill="#F87171" opacity="0.85" />;
+          const angle = Math.PI * 0.42 + i * 0.095;
+          const cx = 280 + Math.cos(angle) * 234;
+          const cy = 114 + Math.sin(angle) * 84;
+          return (
+            <circle
+              key={i}
+              cx={cx}
+              cy={cy}
+              r="4.5"
+              fill="#8F1D1D"
+              stroke="#FFFCF6"
+              strokeWidth="1.2"
+            />
+          );
         })}
 
         {/* CENTER: Permanent ENS Name */}
-        <g transform="translate(280, 110)">
-          <circle r="14" fill="#121829" stroke="#F2C166" strokeWidth="1.5" />
-          <circle r="4" fill="#F2C166" />
+        <g transform="translate(280, 114)">
+          <circle r="13" fill="#FFFCF6" stroke="#141619" strokeWidth="1.8" />
+          <circle r="4.2" fill="#B7852B" />
           <text
             y="34"
             textAnchor="middle"
-            fill="#FAE0A8"
+            fill="#141619"
             fontSize="15"
             fontWeight="700"
-            fontFamily="var(--font-mono), monospace"
+            fontFamily='"IBM Plex Mono", monospace'
           >
             {ensName || "ENS Pointer"}
           </text>
           <text
             y="53"
             textAnchor="middle"
-            fill="#CBD5E1"
+            fill="#5A564E"
             fontSize="12.5"
-            fontFamily="var(--font-sans), sans-serif"
+            fontWeight="600"
+            fontFamily='"Plus Jakarta Sans", sans-serif'
           >
             Fixed ENSv2 Name
           </text>
         </g>
 
         {/* LEFT: Active Unexposed Vault */}
-        <g transform="translate(115, 110)">
-          <circle r="28" fill="url(#blueStarGlow)" opacity="0.45" />
+        <g transform="translate(115, 114)">
           <circle
-            r="12"
-            fill={isQuantumSafe ? "#7BB6FF" : "#F87171"}
-            stroke="#FFFFFF"
-            strokeWidth="2"
+            r="22"
+            fill={isQuantumSafe ? "#1D4E89" : "#8F1D1D"}
+            fillOpacity="0.12"
           />
+          <circle
+            r="11.5"
+            fill={isQuantumSafe ? "#1D4E89" : "#8F1D1D"}
+            stroke="#141619"
+            strokeWidth="1.8"
+          />
+          <circle r="3.5" fill="#FFFCF6" />
           <text
-            y="-24"
+            y="-25"
             textAnchor="middle"
-            fill="#FFFFFF"
+            fill="#141619"
             fontSize="15"
-            fontWeight="700"
-            fontFamily="var(--font-sans), sans-serif"
+            fontWeight="800"
+            fontFamily='"Plus Jakarta Sans", sans-serif'
           >
             Active Vault #{activeIndex}
           </text>
           <text
-            y="32"
+            y="33"
             textAnchor="middle"
-            fill="#C5DFFF"
+            fill="#141619"
             fontSize="13"
-            fontFamily="var(--font-mono), monospace"
+            fontWeight="600"
+            fontFamily='"IBM Plex Mono", monospace'
           >
             {short(activeAddress)}
           </text>
           <text
-            y="50"
+            y="51"
             textAnchor="middle"
-            fill="#93C5FD"
-            fontSize="12"
-            fontFamily="var(--font-sans), sans-serif"
+            fill={isQuantumSafe ? "#1D4E89" : "#8F1D1D"}
+            fontSize="12.2"
+            fontWeight="700"
+            fontFamily='"Plus Jakarta Sans", sans-serif'
           >
             {isQuantumSafe ? "Nonce 0 · Hidden Key" : "Exposed · Rotate Now"}
           </text>
         </g>
 
         {/* RIGHT: Standby Next Vault */}
-        <g transform="translate(445, 110)">
-          <circle r="22" fill="url(#goldStarGlow)" opacity="0.3" />
+        <g transform="translate(445, 114)">
+          <circle r="19" fill="#B7852B" fillOpacity="0.12" />
           <circle
             r="11"
-            fill="#0E1320"
-            stroke="#F2C166"
+            fill="#FFFCF6"
+            stroke="#9A6B19"
             strokeWidth="2"
             strokeDasharray="3 2"
           />
-          <circle r="3.5" fill="#F2C166" />
+          <circle r="3.8" fill="#B7852B" />
           <text
-            y="-24"
+            y="-25"
             textAnchor="middle"
-            fill="#FAE0A8"
+            fill="#141619"
             fontSize="15"
-            fontWeight="700"
-            fontFamily="var(--font-sans), sans-serif"
+            fontWeight="800"
+            fontFamily='"Plus Jakarta Sans", sans-serif'
           >
             Next Vault #{activeIndex + 1}
           </text>
           <text
-            y="32"
+            y="33"
             textAnchor="middle"
-            fill="#E2E8F0"
+            fill="#2E3238"
             fontSize="13"
-            fontFamily="var(--font-mono), monospace"
+            fontWeight="600"
+            fontFamily='"IBM Plex Mono", monospace'
           >
             {short(nextAddress)}
           </text>
           <text
-            y="50"
+            y="51"
             textAnchor="middle"
-            fill="#CBD5E1"
-            fontSize="12"
-            fontFamily="var(--font-sans), sans-serif"
+            fill="#9A6B19"
+            fontSize="12.2"
+            fontWeight="700"
+            fontFamily='"Plus Jakarta Sans", sans-serif'
           >
             Standby Twin
           </text>
         </g>
       </svg>
 
-      {/* Clean Readable Legend */}
-      <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center justify-center gap-6 text-xs text-[#CBD5E1]">
+      {/* Editorial Legend */}
+      <div className="mt-3 pt-3 border-t border-[#D9D0BE] flex flex-wrap items-center justify-center gap-5 text-xs font-medium text-[#2E3238]">
         <span className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#7BB6FF]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#1D4E89] border border-[#141619]" />
           Active Unexposed Vault
         </span>
         <span className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full border-2 border-[#F2C166]" />
+          <span className="w-2.5 h-2.5 rounded-full border-2 border-[#9A6B19] bg-[#FFFCF6]" />
           Next Standby Twin
         </span>
         <span className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#F87171]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#8F1D1D]" />
           Burned 0-wei Vaults ({burnedCount})
         </span>
       </div>
