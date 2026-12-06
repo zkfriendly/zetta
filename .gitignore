@@ -1,1 +1,8 @@
 .env
+.env.local
+contracts/out
+contracts/cache
+contracts/broadcast
+web/node_modules
+web/.next
+.DS_Store
